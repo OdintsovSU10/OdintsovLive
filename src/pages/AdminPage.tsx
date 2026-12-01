@@ -75,6 +75,7 @@ export default function AdminPage() {
   const [settings, setSettings] = useState<VisualSettings>(DEFAULT_SETTINGS)
   const [saving, setSaving] = useState(false)
   const [customFontName, setCustomFontName] = useState('')
+  const [fontError, setFontError] = useState('')
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -157,7 +158,7 @@ export default function AdminPage() {
         style.textContent = `
           @font-face {
             font-family: '${font.name}';
-            src: url('${font.url}') format('woff2');
+            src: url('${font.url}');
             font-weight: 100 900;
             font-style: normal;
           }
@@ -199,8 +200,10 @@ export default function AdminPage() {
 
     if (error) {
       console.error('Upload error:', error)
+      setFontError(`Не удалось загрузить шрифт: ${error.message}`)
       return
     }
+    setFontError('')
 
     const { data: urlData } = supabase.storage
       .from('fonts')
@@ -455,6 +458,7 @@ export default function AdminPage() {
                   Загрузить
                 </button>
               </div>
+              {fontError && <p className="font-upload-error" role="alert">{fontError}</p>}
 
               {settings.custom_fonts.length > 0 && (
                 <div className="custom-fonts-list">

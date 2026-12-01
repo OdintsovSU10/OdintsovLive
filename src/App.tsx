@@ -290,7 +290,7 @@ function App() {
           style.textContent = `
             @font-face {
               font-family: '${font.name}';
-              src: url('${font.url}') format('woff2');
+              src: url('${font.url}');
               font-weight: 100 900;
               font-style: normal;
             }
