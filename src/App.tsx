@@ -22,6 +22,7 @@ const CarPage = lazy(() => import('./pages/car'))
 const TenderPage = lazy(() => import('./pages/tender'))
 const AdminPage = lazy(() => import('./pages/AdminPage'))
 const NewsPage = lazy(() => import('./pages/news'))
+const PricesPage = lazy(() => import('./pages/prices'))
 
 type Theme = 'light' | 'dark'
 
@@ -398,6 +399,7 @@ function App() {
               <Route path="/tender" element={<TenderPage isAdmin={!!profile?.is_admin} />} />
               <Route path="/tender/admin" element={<Navigate to={profile?.is_admin ? '/tender?tab=admin' : '/tender'} replace />} />
               {profile?.is_admin && <Route path="/news" element={<NewsPage />} />}
+              {profile?.is_admin && <Route path="/prices" element={<PricesPage />} />}
               {profile?.is_admin && <Route path="/admin" element={<AdminPage />} />}
             </Routes>
           </Suspense>
