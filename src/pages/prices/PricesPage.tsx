@@ -50,8 +50,8 @@ export const PricesPage: FC = () => {
           wrapperClassName={styles.field}
           type="url"
           value={input}
-          placeholder="Ссылка на товар WB или Ozon"
-          aria-label="Ссылка на товар WB или Ozon"
+          placeholder="Ссылка на товар WB, Ozon, Маркета или AliExpress"
+          aria-label="Ссылка на товар WB, Ozon, Маркета или AliExpress"
           aria-invalid={hint !== null}
           clearLabel="Очистить ссылку"
           autoComplete="off"

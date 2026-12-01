@@ -1,4 +1,4 @@
-export type TMarketplace = 'wb' | 'ozon'
+export type TMarketplace = 'wb' | 'ozon' | 'ymarket' | 'aliexpress'
 
 export type TJobStatus = 'queued' | 'running' | 'done' | 'failed'
 

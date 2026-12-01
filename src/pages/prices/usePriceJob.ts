@@ -95,7 +95,7 @@ export const usePriceJob = (onJobChanged: () => void) => {
   }, [stop, loadCard, onJobChanged])
 
   const submit = useCallback(async (url: string): Promise<TSubmitResult> => {
-    if (!detectMarketplace(url)) return { ok: false, message: 'Пока поддерживаются WB и Ozon' }
+    if (!detectMarketplace(url)) return { ok: false, message: 'Пока поддерживаются WB, Ozon, Яндекс Маркет и AliExpress' }
     stop()
     setView({ phase: 'pending', status: 'queued' })
     const { data, error } = await supabase
