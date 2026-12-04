@@ -35,6 +35,10 @@ export const ForecastPanel: FC<IForecastPanelProps> = ({
         <>
           <dl className={styles.list}>
             <div className={styles.item}>
+              <dt>Медиана</dt>
+              <dd>{formatUsd(end.median)} ({formatPercent(end.median / basePrice - 1)})</dd>
+            </div>
+            <div className={styles.item}>
               <dt>Вероятно (50%)</dt>
               <dd>{formatUsd(end.lower50)} — {formatUsd(end.upper50)}</dd>
             </div>
@@ -85,7 +89,7 @@ export const ForecastPanel: FC<IForecastPanelProps> = ({
       )}
 
       <p className={styles.note}>
-        Случайное блуждание без тренда: центр — текущая цена, разброс по волатильности за 90 дней, но не ниже годовой. Не инвестиционная рекомендация.
+        Случайное блуждание с трендом: тренд — половина годового, разброс по волатильности за 90 дней, но не ниже годовой. Не инвестиционная рекомендация.
       </p>
     </section>
   )

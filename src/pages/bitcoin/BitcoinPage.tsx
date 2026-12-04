@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react'
-import { SegmentedControl, type SegmentOption } from '../../components/ui/SegmentedControl'
+import { RefreshCw } from 'lucide-react'
 import { CandleChart } from './CandleChart'
+import { ChartToolbar, type ChartMode } from './ChartToolbar'
 import { ForecastPanel } from './ForecastPanel'
 import { PriceChart } from './PriceChart'
 import { PriceHeader } from './PriceHeader'
@@ -10,56 +10,34 @@ import { StatsRow } from './StatsRow'
 import {
   buildCandleRows,
   buildLineRows,
-  PERIOD_DAYS,
   priceRange,
   visibleRange,
   type CheckForecast,
   type CursorReading
 } from './chartData'
-import {
-  backtest,
-  forecastFrom,
-  forecastPrices,
-  HORIZON_BY_PERIOD,
-  type Period
-} from './forecast'
+import { backtest, forecastFrom, forecastPrices, horizonForWindow } from './forecast'
 import { dayKey, formatDayShort, formatTime } from './format'
 import { useBitcoinCandles } from './useBitcoinCandles'
 import { useBitcoinData } from './useBitcoinData'
 import { useBitcoinTicker } from './useBitcoinTicker'
-import { usePanOffset } from './usePanOffset'
+import { useChartViewport } from './useChartViewport'
 import styles from './BitcoinPage.module.css'
 
-type ChartMode = 'line' | 'candles'
-
 const LEGACY_HISTORY_KEY = 'bitcoin-forecast-history-v1'
-
-const PERIOD_OPTIONS: SegmentOption<Period>[] = [
-  { value: '7d', label: '7 дней' },
-  { value: '30d', label: '30 дней' },
-  { value: '90d', label: '90 дней' },
-  { value: '365d', label: 'Год' }
-]
-
-const MODE_OPTIONS: SegmentOption<ChartMode>[] = [
-  { value: 'line', label: 'Линия' },
-  { value: 'candles', label: 'Свечи' }
-]
+const DEFAULT_WINDOW_DAYS = 90
 
 export default function BitcoinPage() {
   const { points, loading, refreshing, error, updatedAt, refresh } = useBitcoinData()
   const ticker = useBitcoinTicker()
-  const [period, setPeriod] = useState<Period>('90d')
   const [mode, setMode] = useState<ChartMode>('line')
   const [cursor, setCursor] = useState<CursorReading | null>(null)
   const [checkEnabled, setCheckEnabled] = useState(false)
   const { candles, loading: candlesLoading, error: candlesError } = useBitcoinCandles(mode === 'candles')
 
-  const periodDays = PERIOD_DAYS[period]
-  const horizon = HORIZON_BY_PERIOD[period]
   const dataLength = mode === 'candles' && candles.length > 0 ? candles.length : points.length
-  const pan = usePanOffset(dataLength, periodDays)
-  const safeOffset = pan.offset
+  const view = useChartViewport(dataLength, DEFAULT_WINDOW_DAYS)
+  const { windowDays, offset: safeOffset } = view
+  const horizon = horizonForWindow(windowDays)
 
   useEffect(() => {
     // Историю снимков прогнозов больше не ведём — убираем старый ключ
@@ -72,7 +50,7 @@ export default function BitcoinPage() {
 
   useEffect(() => {
     setCursor(null)
-  }, [mode, period, safeOffset])
+  }, [mode, windowDays, safeOffset])
 
   const forecast = useMemo(() => forecastPrices(points, horizon), [points, horizon])
   const result = useMemo(() => backtest(points, horizon), [points, horizon])
@@ -85,27 +63,22 @@ export default function BitcoinPage() {
   }, [points, horizon])
 
   const lineRows = useMemo(
-    () => buildLineRows(points, period, forecast, checkEnabled ? check : null, safeOffset),
-    [points, period, forecast, checkEnabled, check, safeOffset]
+    () => buildLineRows(points, windowDays, forecast, checkEnabled ? check : null, safeOffset),
+    [points, windowDays, forecast, checkEnabled, check, safeOffset]
   )
-  const candleRows = useMemo(() => buildCandleRows(candles, period, safeOffset), [candles, period, safeOffset])
+  const candleRows = useMemo(() => buildCandleRows(candles, windowDays, safeOffset), [candles, windowDays, safeOffset])
 
   const rangeDays = useMemo(
     () => (mode === 'candles' && candles.length > 0 ? candles : points).map(item => dayKey(item.timestamp)),
     [mode, candles, points]
   )
-  const range = visibleRange(rangeDays, period, safeOffset)
+  const range = visibleRange(rangeDays, windowDays, safeOffset)
 
   const range30 = useMemo(() => priceRange(points, 30), [points])
 
-  const handlePeriodChange = (next: Period) => {
-    setPeriod(next)
-    pan.reset()
-  }
-
   const handleModeChange = (next: ChartMode) => {
     setMode(next)
-    pan.reset()
+    view.reset()
   }
 
   const handleRefresh = () => {
@@ -180,43 +153,25 @@ export default function BitcoinPage() {
 
       <div className={styles.layout}>
         <section className={styles.chartCard} aria-label="График курса">
-          <div className={styles.controls}>
-            <SegmentedControl options={PERIOD_OPTIONS} value={period} onChange={handlePeriodChange} ariaLabel="Период графика" size="sm" />
-          </div>
-
-          <div className={styles.panRow}>
-            <button
-              type="button"
-              className={styles.panButton}
-              onClick={pan.earlier}
-              disabled={!pan.canEarlier}
-              aria-label="Показать более ранний период"
-            >
-              <ChevronLeft size={20} />
-            </button>
-            <button
-              type="button"
-              className={styles.panButton}
-              onClick={pan.later}
-              disabled={!pan.canLater}
-              aria-label="Показать более поздний период"
-            >
-              <ChevronRight size={20} />
-            </button>
-            {range && <span className={styles.rangeLabel}>{formatDayShort(range[0])} — {formatDayShort(range[1])}</span>}
-            {safeOffset > 0 && (
-              <button type="button" className={styles.resetView} onClick={pan.reset}>
-                К текущему
-              </button>
-            )}
-            <div className={styles.modeSwitch}>
-              <SegmentedControl options={MODE_OPTIONS} value={mode} onChange={handleModeChange} ariaLabel="Тип графика" size="sm" />
-            </div>
-          </div>
+          <ChartToolbar
+            windowDays={windowDays}
+            dataLength={dataLength}
+            mode={mode}
+            range={range}
+            canEarlier={view.canEarlier}
+            canLater={view.canLater}
+            showReset={safeOffset > 0}
+            onWindowChange={view.setWindow}
+            onModeChange={handleModeChange}
+            onEarlier={view.earlier}
+            onLater={view.later}
+            onReset={view.reset}
+          />
 
           <div
-            className={`${styles.chart} ${pan.dragging ? styles.chartDragging : ''}`}
-            {...pan.pointerProps}
+            ref={view.chartRef}
+            className={`${styles.chart} ${view.dragging ? styles.chartDragging : ''}`}
+            {...view.pointerProps}
           >
             {mode === 'candles' ? (
               <CandleChart rows={candleRows} loading={candlesLoading} error={candlesError} onCursor={setCursor} />

@@ -24,17 +24,20 @@ export interface BacktestResult {
 
 export type Period = '7d' | '30d' | '90d' | '365d'
 
-/** Горизонт прогноза (дней) для каждого периода графика */
-export const HORIZON_BY_PERIOD: Record<Period, number> = {
-  '7d': 7,
-  '30d': 14,
-  '90d': 30,
-  '365d': 60
+/** Горизонт прогноза (дней) от ширины окна графика */
+export const horizonForWindow = (windowDays: number): number => {
+  if (windowDays <= 7) return 7
+  if (windowDays <= 30) return 14
+  if (windowDays <= 90) return 30
+  return 60
 }
 
 export const VOL_LOOKBACK_DAYS = 90
 /** Нижняя граница волатильности — за год: на истории полоса по 90 дням оказалась узкой */
 export const VOL_FLOOR_DAYS = 365
+/** Тренд — средний дневной рост за год ×0,5: из проверенных вариантов наименьшая ошибка */
+export const DRIFT_LOOKBACK_DAYS = 365
+export const DRIFT_SHRINK = 0.5
 export const BACKTEST_WINDOW_DAYS = 180
 
 const MIN_RETURNS = 20
@@ -48,8 +51,15 @@ const sampleStd = (values: number[]): number => {
   return Math.sqrt(values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / (values.length - 1))
 }
 
-/** Дневная волатильность лог-доходности по points[0..endIndex]: max(за 90 дней, за год) */
-const estimateSigma = (points: PricePoint[], endIndex: number): number | null => {
+interface ModelParams {
+  /** Дневной тренд лог-доходности */
+  mu: number
+  /** Дневная волатильность: max(за 90 дней, за год) */
+  sigma: number
+}
+
+/** Параметры модели по points[0..endIndex] */
+const estimateParams = (points: PricePoint[], endIndex: number): ModelParams | null => {
   const end = Math.min(endIndex, points.length - 1)
   const returns: number[] = []
   for (let i = 1; i <= end; i += 1) {
@@ -59,30 +69,33 @@ const estimateSigma = (points: PricePoint[], endIndex: number): number | null =>
   if (returns.length < MIN_RETURNS) return null
 
   const sigma = Math.max(sampleStd(returns.slice(-VOL_LOOKBACK_DAYS)), sampleStd(returns.slice(-VOL_FLOOR_DAYS)))
-  return Number.isFinite(sigma) && sigma > 0 ? sigma : null
+  if (!Number.isFinite(sigma) || sigma <= 0) return null
+
+  const drift = returns.slice(-DRIFT_LOOKBACK_DAYS)
+  const mu = (DRIFT_SHRINK * drift.reduce((sum, value) => sum + value, 0)) / drift.length
+  return { mu, sigma }
 }
 
-/**
- * Прогноз по данным points[0..endIndex]: лог-блуждание без тренда.
- * Медиана — последняя цена (тренд на истории точности не добавлял), полосы растут как √h.
- */
+/** Прогноз по данным points[0..endIndex]: лог-блуждание с трендом, полосы растут как √h */
 export const forecastFrom = (points: PricePoint[], endIndex: number, horizonDays: number): ForecastPoint[] => {
-  const sigma = estimateSigma(points, endIndex)
-  if (sigma === null) return []
+  const params = estimateParams(points, endIndex)
+  if (!params) return []
+  const { mu, sigma } = params
 
   const base = points[Math.min(endIndex, points.length - 1)]
 
   return Array.from({ length: horizonDays }, (_, index) => {
     const step = index + 1
+    const center = mu * step
     const spread = sigma * Math.sqrt(step)
 
     return {
       timestamp: base.timestamp + step * DAY_MS,
-      median: base.price,
-      lower50: base.price * Math.exp(-Z_50 * spread),
-      upper50: base.price * Math.exp(Z_50 * spread),
-      lower90: base.price * Math.exp(-Z_90 * spread),
-      upper90: base.price * Math.exp(Z_90 * spread)
+      median: base.price * Math.exp(center),
+      lower50: base.price * Math.exp(center - Z_50 * spread),
+      upper50: base.price * Math.exp(center + Z_50 * spread),
+      lower90: base.price * Math.exp(center - Z_90 * spread),
+      upper90: base.price * Math.exp(center + Z_90 * spread)
     }
   })
 }

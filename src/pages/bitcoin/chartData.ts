@@ -40,21 +40,28 @@ export interface CheckForecast {
   points: ForecastPoint[]
 }
 
-const windowBounds = (length: number, period: Period, offsetDays: number) => {
+/** Кнопка периода, которой соответствует ширина окна; 'custom' — ширина между кнопками */
+export const periodForWindow = (windowDays: number, dataLength: number): Period | 'custom' => {
+  const entries = Object.entries(PERIOD_DAYS) as [Period, number][]
+  const match = entries.find(([, days]) => days === windowDays || (days >= dataLength && windowDays === dataLength))
+  return match ? match[0] : 'custom'
+}
+
+const windowBounds = (length: number, windowDays: number, offsetDays: number) => {
   const end = Math.max(0, length - offsetDays)
-  const start = Math.max(0, end - PERIOD_DAYS[period])
+  const start = Math.max(0, end - windowDays)
   return { start, end }
 }
 
 /** Ряды для линейного графика: факт, веер прогноза и (по желанию) прошлый прогноз */
 export const buildLineRows = (
   points: PricePoint[],
-  period: Period,
+  windowDays: number,
   forecast: ForecastPoint[],
   check: CheckForecast | null,
   offsetDays: number
 ): ChartRow[] => {
-  const { start, end } = windowBounds(points.length, period, offsetDays)
+  const { start, end } = windowBounds(points.length, windowDays, offsetDays)
   const rows = new Map<string, ChartRow>()
 
   const getRow = (timestamp: number): ChartRow => {
@@ -102,8 +109,8 @@ export const buildLineRows = (
   return [...rows.values()].sort((a, b) => a.day.localeCompare(b.day))
 }
 
-export const buildCandleRows = (candles: Candle[], period: Period, offsetDays: number): CandleRow[] => {
-  const { start, end } = windowBounds(candles.length, period, offsetDays)
+export const buildCandleRows = (candles: Candle[], windowDays: number, offsetDays: number): CandleRow[] => {
+  const { start, end } = windowBounds(candles.length, windowDays, offsetDays)
 
   return candles.slice(start, end).map(candle => ({
     day: dayKey(candle.timestamp),
@@ -157,10 +164,10 @@ export const getActiveIndex = (state: MouseHandlerDataParam): number | null => {
 }
 
 /** Подпись видимого диапазона: список дат окна → «4 дек. — 3 мар.» (ключи дней) */
-export const visibleRange = (days: string[], period: Period, offsetDays: number): [string, string] | null => {
+export const visibleRange = (days: string[], windowDays: number, offsetDays: number): [string, string] | null => {
   if (days.length === 0) return null
 
-  const { start, end } = windowBounds(days.length, period, offsetDays)
+  const { start, end } = windowBounds(days.length, windowDays, offsetDays)
   const from = days[start]
   const to = days[Math.max(start, end - 1)]
   return from && to ? [from, to] : null
