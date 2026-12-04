@@ -1,0 +1,171 @@
+/* Одна строка; на узком экране всё влезает в 344 px, на десктопе — в колонку графика */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+}
+
+.period {
+  min-width: 0;
+}
+
+.period :global(.ui-segmented.sm button) {
+  min-height: 44px;
+  padding: 0 8px;
+}
+
+.pan {
+  display: flex;
+  gap: 4px;
+}
+
+.mode {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-md);
+  background: var(--bg-tertiary);
+}
+
+.modeButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-secondary);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.15s ease-out, color 0.15s ease-out;
+}
+
+.modeButton:hover:not(:disabled) {
+  color: var(--text-primary);
+}
+
+.modeButton:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.modeOn {
+  background: var(--surface);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.iconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text-secondary);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color 0.15s ease-out, color 0.15s ease-out, background 0.15s ease-out;
+}
+
+.iconButton:hover:not(:disabled) {
+  border-color: var(--primary);
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.iconButton:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.chips {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.chip {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  white-space: nowrap;
+  touch-action: manipulation;
+  transition: border-color 0.15s ease-out, color 0.15s ease-out, background 0.15s ease-out;
+}
+
+.chip:hover {
+  border-color: var(--text-secondary);
+  color: var(--text-primary);
+}
+
+.chipOn {
+  border-color: var(--text-secondary);
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+@media (pointer: coarse) {
+  .chip {
+    min-height: 44px;
+  }
+}
+
+/* Телефон: период, режим и «Наложения» делят строку поровну */
+@media (max-width: 767px) {
+  .toolbar {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+  }
+}
+
+@media (min-width: 768px) {
+  .period :global(.ui-segmented.sm button),
+  .modeButton,
+  .iconButton {
+    min-height: 36px;
+  }
+
+  .period :global(.ui-segmented.sm button) {
+    padding: 0 12px;
+  }
+
+  .modeButton,
+  .iconButton {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+@media (pointer: coarse) and (min-width: 768px) {
+  .period :global(.ui-segmented.sm button),
+  .modeButton,
+  .iconButton {
+    min-height: 44px;
+  }
+
+  .modeButton,
+  .iconButton {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modeButton,
+  .iconButton,
+  .chip {
+    transition: none;
+  }
+}

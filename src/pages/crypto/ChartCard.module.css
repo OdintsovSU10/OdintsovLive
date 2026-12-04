@@ -1,0 +1,146 @@
+.card {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 220px;
+  gap: 6px;
+  min-width: 0;
+  min-height: 0;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Область под тулбаром: график растягивается на всю оставшуюся высоту */
+.stage {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+/* Вертикальный жест отдан графику: страница не прокручивается, горизонталь — листание и курсор */
+.chart {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+  width: 100%;
+  min-width: 0;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  outline: none;
+}
+
+.chart :global(.recharts-wrapper),
+.chart :global(.recharts-surface),
+.chart :global(.recharts-layer),
+.chart :global(.recharts-sector),
+.chart :global(.recharts-rectangle),
+.chart :global(path),
+.chart *:focus,
+.chart *:focus-visible {
+  outline: none;
+}
+
+.chartDragging {
+  cursor: grabbing;
+}
+
+/* Подпись окна и «К текущему» поверх графика, правее оси Y */
+.badge {
+  position: absolute;
+  top: 2px;
+  left: 62px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.rangeLabel {
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.reset {
+  position: relative;
+  min-height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  pointer-events: auto;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Область нажатия до 44 px при мелкой кнопке */
+.reset::before {
+  content: '';
+  position: absolute;
+  inset: -10px -6px;
+}
+
+.reset:hover {
+  border-color: var(--primary);
+  color: var(--text-primary);
+}
+
+.state {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 0;
+  padding: 16px;
+  text-align: center;
+}
+
+.stateText {
+  max-width: 420px;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.retry {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  font-weight: 500;
+  touch-action: manipulation;
+}
+
+.retry:hover {
+  border-color: var(--primary);
+}
+
+@media (min-width: 768px) {
+  .card {
+    gap: 8px;
+    padding: 10px;
+  }
+}

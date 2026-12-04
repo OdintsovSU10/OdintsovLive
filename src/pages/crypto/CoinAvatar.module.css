@@ -1,0 +1,37 @@
+.avatar {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.tone0 {
+  background: color-mix(in srgb, var(--chart-1) 40%, var(--surface));
+}
+
+.tone1 {
+  background: color-mix(in srgb, var(--chart-2) 40%, var(--surface));
+}
+
+.tone2 {
+  background: color-mix(in srgb, var(--chart-3) 40%, var(--surface));
+}
+
+.tone3 {
+  background: color-mix(in srgb, var(--chart-4) 40%, var(--surface));
+}
+
+.tone4 {
+  background: color-mix(in srgb, var(--chart-5) 40%, var(--surface));
+}
+
+.tone5 {
+  background: color-mix(in srgb, var(--chart-6) 40%, var(--surface));
+}

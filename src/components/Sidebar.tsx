@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { NavLink, Link, useLocation } from 'react-router-dom'
-import { Wallet, Home, LogOut, ChevronLeft, ChevronRight, Activity, Menu, Car, Users, Settings, Sun, Moon, Clock, ReceiptText, ListChecks, Newspaper, Tag, Bitcoin } from 'lucide-react'
+import { Wallet, Home, LogOut, ChevronLeft, ChevronRight, Activity, Menu, Car, Users, Settings, Sun, Moon, Clock, ReceiptText, ListChecks, Newspaper, Tag, Coins } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useMoscowDateTime } from '../hooks/useMoscowDateTime'
 import Logo from './Logo'
@@ -20,7 +20,7 @@ const navLinks = [
   { path: '/body', icon: Activity, label: 'Тело' },
   { path: '/todo', icon: ListChecks, label: 'Дела' },
   { path: '/expenses', icon: ReceiptText, label: 'Траты' },
-  { path: '/bitcoin', icon: Bitcoin, label: 'Биткоин' },
+  { path: '/crypto', icon: Coins, label: 'Крипта' },
   { path: '/rent', icon: Home, label: 'Аренда' },
   { path: '/car', icon: Car, label: 'Авто' },
 ]

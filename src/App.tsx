@@ -23,7 +23,7 @@ const TenderPage = lazy(() => import('./pages/tender'))
 const AdminPage = lazy(() => import('./pages/AdminPage'))
 const NewsPage = lazy(() => import('./pages/news'))
 const PricesPage = lazy(() => import('./pages/prices'))
-const BitcoinPage = lazy(() => import('./pages/bitcoin'))
+const CryptoPage = lazy(() => import('./pages/crypto'))
 
 type Theme = 'light' | 'dark'
 
@@ -392,7 +392,8 @@ function App() {
               <Route path="/rent" element={<RentPage />} />
               <Route path="/rent/:year/:month" element={<RentMonthPage />} />
               <Route path="/expenses" element={<ExpensesPage />} />
-              <Route path="/bitcoin" element={<BitcoinPage />} />
+              <Route path="/crypto" element={<CryptoPage />} />
+              <Route path="/bitcoin" element={<Navigate to="/crypto?coin=bitcoin" replace />} />
               <Route path="/todo" element={<TodoPage />} />
               <Route path="/body" element={<BodyPage />} />
               <Route path="/body/weight" element={<Navigate to="/body" replace />} />

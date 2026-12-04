@@ -1,0 +1,81 @@
+/* Цена слева, подпись (изменение за сутки или показания курсора) справа; высота подписи фиксирована — курсор ничего не сдвигает */
+.block {
+  --caption-lines: 4;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+  min-width: 0;
+}
+
+.price {
+  font-family: var(--font-mono);
+  font-size: clamp(1.5rem, 6.4vw, 1.9rem);
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.caption {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  height: calc(var(--caption-lines) * 1.3em);
+  font-size: 0.7rem;
+  line-height: 1.3;
+  overflow: hidden;
+}
+
+.title {
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.detail {
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.change {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.positive {
+  color: var(--tone-ok-text);
+}
+
+.negative {
+  color: var(--tone-bad-text);
+}
+
+@media (min-width: 768px) {
+  .price {
+    font-size: 2rem;
+  }
+
+  .caption {
+    font-size: 0.78rem;
+  }
+
+  .change {
+    font-size: 0.95rem;
+  }
+}
+
+@media (min-width: 1280px) {
+  .block {
+    --caption-lines: 3;
+  }
+}

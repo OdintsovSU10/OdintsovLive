@@ -1,0 +1,135 @@
+/* Страница занимает высоту окна: прокручиваются только панели внутри, график растягивается */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: 1600px;
+  height: 100dvh;
+  margin: 0 auto;
+  padding: calc(64px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  color: var(--text-primary);
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (min-width: 431px) {
+  .page {
+    padding: clamp(12px, 1.6vw, 24px);
+    padding-bottom: calc(clamp(12px, 1.6vw, 24px) + env(safe-area-inset-bottom));
+  }
+}
+
+/* Слева на десктопе — язычок сворачивания основного меню шириной ~37px */
+@media (min-width: 1024px) {
+  .page {
+    padding-left: 48px;
+  }
+}
+
+/* Заголовок и обновление; полоса монет в той же строке, если влезает, иначе уходит под заголовок */
+.head {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.titleGroup {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-headline);
+  font-size: 1.7rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.strip {
+  flex: 1 1 520px;
+  min-width: 0;
+}
+
+.error {
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--tone-warn) 30%, transparent);
+  border-radius: var(--radius-md);
+  background: var(--tone-warn-bg);
+  color: var(--tone-warn-text);
+  font-size: 0.85rem;
+}
+
+.hero {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.priceRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.priceMain {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.rangeBox {
+  flex: 0 1 300px;
+  min-width: 200px;
+}
+
+.layout {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .hero {
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .page,
+  .layout {
+    gap: 10px;
+  }
+}
+
+@media (min-width: 1200px) {
+  .layout {
+    flex-direction: row;
+  }
+}
+
+/* Телефон: заголовок остаётся для читалок экрана, но не занимает строку */
+@media (max-width: 767px) {
+  .title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

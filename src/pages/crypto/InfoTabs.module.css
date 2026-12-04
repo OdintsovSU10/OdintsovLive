@@ -1,0 +1,55 @@
+.tabs {
+  display: flex;
+  flex: 0 0 clamp(190px, 25dvh, 260px);
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.tabs :global(.ui-segmented.sm button) {
+  min-height: 40px;
+  padding: 0 10px;
+}
+
+/* Содержимое вкладки прокручивается внутри панели; горизонталь вниз не передаём наружу */
+.content {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.content > * {
+  flex-shrink: 0;
+}
+
+.metrics {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+@media (min-width: 768px) {
+  .tabs {
+    flex-basis: 260px;
+  }
+}
+
+/* Два столбца: вкладки справа, фиксированная ширина (сайдбар 240 px съедает место, ниже 1200 колонка графика слишком узка) */
+@media (min-width: 1200px) {
+  .tabs {
+    flex-basis: 340px;
+  }
+}
+
+.note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
