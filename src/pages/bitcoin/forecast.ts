@@ -5,65 +5,123 @@ export interface PricePoint {
 
 export interface ForecastPoint {
   timestamp: number
-  price: number
-  lower: number
-  upper: number
+  median: number
+  lower50: number
+  upper50: number
+  lower90: number
+  upper90: number
 }
 
-export const FORECAST_HORIZON_DAYS = 30
-export const FORECAST_LOOKBACK_DAYS = 30
+export interface BacktestResult {
+  samples: number
+  /** Среднее |изменение цены за горизонт| / факт — типичное отклонение от текущей */
+  meanMove: number
+  /** Доля фактов внутри полосы 90% */
+  coverage90: number
+  /** Доля фактов внутри полосы 50% */
+  coverage50: number
+}
 
+export type Period = '7d' | '30d' | '90d' | '365d'
+
+/** Горизонт прогноза (дней) для каждого периода графика */
+export const HORIZON_BY_PERIOD: Record<Period, number> = {
+  '7d': 7,
+  '30d': 14,
+  '90d': 30,
+  '365d': 60
+}
+
+export const VOL_LOOKBACK_DAYS = 90
+/** Нижняя граница волатильности — за год: на истории полоса по 90 дням оказалась узкой */
+export const VOL_FLOOR_DAYS = 365
+export const BACKTEST_WINDOW_DAYS = 180
+
+const MIN_RETURNS = 20
+const BACKTEST_MIN_INDEX = 91
 const DAY_MS = 24 * 60 * 60 * 1000
-const Z_95 = 1.96
+const Z_50 = 0.674
+const Z_90 = 1.645
 
-export function forecastPrices(
-  points: PricePoint[],
-  horizonDays = FORECAST_HORIZON_DAYS,
-  lookbackDays = FORECAST_LOOKBACK_DAYS
-): ForecastPoint[] {
-  const recent = points.slice(-lookbackDays)
-  if (recent.length < 3) return []
+const sampleStd = (values: number[]): number => {
+  const mean = values.reduce((sum, value) => sum + value, 0) / values.length
+  return Math.sqrt(values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / (values.length - 1))
+}
 
-  const n = recent.length
-  const xs = recent.map((_, index) => index)
-  const ys = recent.map(point => Math.log(point.price))
-  const meanX = xs.reduce((sum, value) => sum + value, 0) / n
-  const meanY = ys.reduce((sum, value) => sum + value, 0) / n
-
-  let sxx = 0
-  let sxy = 0
-  for (let index = 0; index < n; index += 1) {
-    const dx = xs[index] - meanX
-    sxx += dx * dx
-    sxy += dx * (ys[index] - meanY)
+/** Дневная волатильность лог-доходности по points[0..endIndex]: max(за 90 дней, за год) */
+const estimateSigma = (points: PricePoint[], endIndex: number): number | null => {
+  const end = Math.min(endIndex, points.length - 1)
+  const returns: number[] = []
+  for (let i = 1; i <= end; i += 1) {
+    returns.push(Math.log(points[i].price / points[i - 1].price))
   }
 
-  if (sxx === 0) return []
+  if (returns.length < MIN_RETURNS) return null
 
-  const slope = sxy / sxx
-  const intercept = meanY - slope * meanX
+  const sigma = Math.max(sampleStd(returns.slice(-VOL_LOOKBACK_DAYS)), sampleStd(returns.slice(-VOL_FLOOR_DAYS)))
+  return Number.isFinite(sigma) && sigma > 0 ? sigma : null
+}
 
-  let residualSum = 0
-  for (let index = 0; index < n; index += 1) {
-    const predicted = intercept + slope * xs[index]
-    residualSum += (ys[index] - predicted) ** 2
-  }
+/**
+ * Прогноз по данным points[0..endIndex]: лог-блуждание без тренда.
+ * Медиана — последняя цена (тренд на истории точности не добавлял), полосы растут как √h.
+ */
+export const forecastFrom = (points: PricePoint[], endIndex: number, horizonDays: number): ForecastPoint[] => {
+  const sigma = estimateSigma(points, endIndex)
+  if (sigma === null) return []
 
-  const residualStd = Math.sqrt(residualSum / Math.max(1, n - 2))
-  const lastTimestamp = recent[n - 1].timestamp
+  const base = points[Math.min(endIndex, points.length - 1)]
 
   return Array.from({ length: horizonDays }, (_, index) => {
     const step = index + 1
-    const x = n - 1 + step
-    const logPrice = intercept + slope * x
-    const distance = x - meanX
-    const standardError = residualStd * Math.sqrt(1 + 1 / n + (distance * distance) / sxx)
+    const spread = sigma * Math.sqrt(step)
 
     return {
-      timestamp: lastTimestamp + step * DAY_MS,
-      price: Math.exp(logPrice),
-      lower: Math.exp(logPrice - Z_95 * standardError),
-      upper: Math.exp(logPrice + Z_95 * standardError)
+      timestamp: base.timestamp + step * DAY_MS,
+      median: base.price,
+      lower50: base.price * Math.exp(-Z_50 * spread),
+      upper50: base.price * Math.exp(Z_50 * spread),
+      lower90: base.price * Math.exp(-Z_90 * spread),
+      upper90: base.price * Math.exp(Z_90 * spread)
     }
   })
+}
+
+export const forecastPrices = (points: PricePoint[], horizonDays: number): ForecastPoint[] =>
+  forecastFrom(points, points.length - 1, horizonDays)
+
+/** Проверка модели на истории: прогноз на horizonDays от каждого дня окна против факта */
+export const backtest = (
+  points: PricePoint[],
+  horizonDays: number,
+  windowDays = BACKTEST_WINDOW_DAYS
+): BacktestResult | null => {
+  const last = points.length - 1
+  const from = Math.max(BACKTEST_MIN_INDEX, last - horizonDays - windowDays)
+  const to = last - horizonDays
+
+  let samples = 0
+  let moveSum = 0
+  let in90 = 0
+  let in50 = 0
+
+  for (let t = from; t <= to; t += 1) {
+    const target = forecastFrom(points, t, horizonDays)[horizonDays - 1]
+    if (!target) continue
+
+    const actual = points[t + horizonDays].price
+    samples += 1
+    moveSum += Math.abs(points[t].price - actual) / actual
+    if (actual >= target.lower90 && actual <= target.upper90) in90 += 1
+    if (actual >= target.lower50 && actual <= target.upper50) in50 += 1
+  }
+
+  if (samples === 0) return null
+
+  return {
+    samples,
+    meanMove: moveSum / samples,
+    coverage90: in90 / samples,
+    coverage50: in50 / samples
+  }
 }
