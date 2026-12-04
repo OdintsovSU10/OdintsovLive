@@ -1,9 +1,9 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 14px;
   width: 100%;
-  max-width: 1100px;
+  max-width: 1320px;
   margin: 0 auto;
   padding: calc(64px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom));
   box-sizing: border-box;
@@ -97,28 +97,49 @@
 }
 
 .hero {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 18px 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding: 14px 16px;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--surface);
   box-shadow: var(--shadow-sm);
 }
 
+.priceColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 18px;
+  gap: 14px;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  line-height: 1.45;
 }
 
 .chartCard {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
-  padding: 14px 12px 12px;
+  padding: 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--surface);
@@ -134,7 +155,8 @@
   gap: 8px;
 }
 
-.controls :global(.ui-segmented button) {
+.controls :global(.ui-segmented button),
+.modeSwitch :global(.ui-segmented button) {
   min-height: 44px;
 }
 
@@ -200,6 +222,44 @@
   color: var(--text-primary);
 }
 
+/* Переключатели наложений: компактно на мыши, 44px на тач */
+.overlays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: border-color 0.15s ease-out, color 0.15s ease-out, background 0.15s ease-out;
+}
+
+.chip:hover {
+  border-color: var(--text-secondary);
+  color: var(--text-primary);
+}
+
+.chipOn {
+  border-color: var(--text-secondary);
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+@media (pointer: coarse) {
+  .chip {
+    min-height: 44px;
+  }
+}
+
 /* pan-y: вертикальный скролл страницы работает, горизонталь отдана скрабу курсора */
 .chart {
   width: 100%;
@@ -260,8 +320,14 @@
 }
 
 @media (min-width: 1024px) {
+  .hero {
+    grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+    align-items: center;
+    gap: 20px;
+  }
+
   .layout {
-    grid-template-columns: minmax(0, 1fr) 320px;
+    grid-template-columns: minmax(0, 2fr) minmax(340px, 1fr);
     align-items: start;
   }
 }
@@ -272,7 +338,8 @@
   }
 
   .refresh,
-  .panButton {
+  .panButton,
+  .chip {
     transition: none;
   }
 }

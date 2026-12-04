@@ -1,9 +1,10 @@
 import type { FC } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { SegmentedControl, type SegmentOption } from '../../components/ui/SegmentedControl'
-import { PERIOD_DAYS, periodForWindow } from './chartData'
+import { PERIOD_DAYS, periodForWindow, type IOverlayFlags } from './chartData'
 import type { Period } from './forecast'
 import { formatDayShort } from './format'
+import type { OverlayKey } from './useOverlays'
 import styles from './BitcoinPage.module.css'
 
 export type ChartMode = 'line' | 'candles'
@@ -23,16 +24,24 @@ const MODE_OPTIONS: SegmentOption<ChartMode>[] = [
   { value: 'candles', label: 'Свечи' }
 ]
 
+const OVERLAY_CHIPS: { key: OverlayKey; label: string }[] = [
+  { key: 'sma50', label: 'SMA 50' },
+  { key: 'sma200', label: 'SMA 200' },
+  { key: 'log', label: 'Лог. шкала' }
+]
+
 interface IChartToolbarProps {
   windowDays: number
   dataLength: number
   mode: ChartMode
+  overlays: IOverlayFlags
   range: [string, string] | null
   canEarlier: boolean
   canLater: boolean
   showReset: boolean
   onWindowChange: (days: number) => void
   onModeChange: (mode: ChartMode) => void
+  onToggleOverlay: (key: OverlayKey) => void
   onEarlier: () => void
   onLater: () => void
   onReset: () => void
@@ -42,12 +51,14 @@ export const ChartToolbar: FC<IChartToolbarProps> = ({
   windowDays,
   dataLength,
   mode,
+  overlays,
   range,
   canEarlier,
   canLater,
   showReset,
   onWindowChange,
   onModeChange,
+  onToggleOverlay,
   onEarlier,
   onLater,
   onReset
@@ -91,6 +102,20 @@ export const ChartToolbar: FC<IChartToolbarProps> = ({
       <div className={styles.modeSwitch}>
         <SegmentedControl options={MODE_OPTIONS} value={mode} onChange={onModeChange} ariaLabel="Тип графика" size="sm" />
       </div>
+    </div>
+
+    <div className={styles.overlays} role="group" aria-label="Наложения графика">
+      {OVERLAY_CHIPS.map(({ key, label }) => (
+        <button
+          key={key}
+          type="button"
+          className={`${styles.chip} ${overlays[key] ? styles.chipOn : ''}`}
+          aria-pressed={overlays[key]}
+          onClick={() => onToggleOverlay(key)}
+        >
+          {label}
+        </button>
+      ))}
     </div>
   </>
 )

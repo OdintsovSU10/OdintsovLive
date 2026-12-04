@@ -7,14 +7,20 @@ export interface CandleShapeProps {
   width?: number
   height?: number
   payload?: CandleRow
+  /** Логарифмическая ось: тело свечи интерполируется по ln цены */
+  log?: boolean
 }
 
-export const CandleShape: FC<CandleShapeProps> = ({ x = 0, y = 0, width = 0, height = 0, payload }) => {
+export const CandleShape: FC<CandleShapeProps> = ({ x = 0, y = 0, width = 0, height = 0, payload, log = false }) => {
   if (!payload || height <= 0) return null
 
   const { open, close, high, low } = payload
-  const span = high - low
-  const priceToY = (price: number) => (span > 0 ? y + height - ((price - low) / span) * height : y + height / 2)
+  if (open === undefined || close === undefined || high === undefined || low === undefined) return null
+
+  const scale = (price: number) => (log ? Math.log(price) : price)
+  const span = scale(high) - scale(low)
+  const priceToY = (price: number) =>
+    span > 0 ? y + height - ((scale(price) - scale(low)) / span) * height : y + height / 2
 
   const yOpen = priceToY(open)
   const yClose = priceToY(close)

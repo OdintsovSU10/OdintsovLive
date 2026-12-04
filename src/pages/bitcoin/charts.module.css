@@ -4,6 +4,24 @@
   height: 280px;
 }
 
+.volume {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  height: 64px;
+}
+
+.volumeLabel {
+  position: absolute;
+  top: 2px;
+  right: 10px;
+  z-index: 1;
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  line-height: 1;
+  pointer-events: none;
+}
+
 .message {
   display: flex;
   align-items: center;
@@ -13,6 +31,10 @@
   color: var(--text-secondary);
   font-size: 0.9rem;
   text-align: center;
+}
+
+.legend:empty {
+  display: none;
 }
 
 .legend {
@@ -43,6 +65,14 @@
   border-top: 2px dashed var(--chart-2);
 }
 
+.swatchSma50 {
+  border-top: 2px solid var(--chart-3);
+}
+
+.swatchSma200 {
+  border-top: 2px solid var(--chart-4);
+}
+
 .swatchCheck {
   border-top: 2px dashed var(--chart-5);
 }
@@ -65,5 +95,16 @@
   .plot,
   .message {
     height: 360px;
+  }
+
+  .volume {
+    height: 80px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .plot,
+  .message {
+    height: 440px;
   }
 }

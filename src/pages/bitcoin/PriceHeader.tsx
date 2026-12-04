@@ -1,7 +1,7 @@
 import type { FC } from 'react'
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react'
 import type { CursorReading } from './chartData'
-import { formatDayFull, formatNumber, formatPercent, formatUsd } from './format'
+import { formatDayFull, formatNumber, formatPercent, formatUsd, formatVolume } from './format'
 import styles from './PriceHeader.module.css'
 
 interface IPriceHeaderProps {
@@ -9,6 +9,13 @@ interface IPriceHeaderProps {
   change: number
   changeLabel: string
   reading: CursorReading | null
+  /** SMA 50 включена на графике — показывать её в показаниях курсора */
+  showSma50: boolean
+}
+
+interface IReadingCaption {
+  title: string
+  lines: string[]
 }
 
 const readingValue = (reading: CursorReading): number => {
@@ -17,24 +24,43 @@ const readingValue = (reading: CursorReading): number => {
   return reading.close
 }
 
-const readingCaption = (reading: CursorReading): { title: string; detail: string } => {
+const changeToPrev = (value: number, prev: number | undefined, label: string): string[] =>
+  prev && prev > 0 ? [`${formatPercent(value / prev - 1)} ${label}`] : []
+
+const readingCaption = (reading: CursorReading, showSma50: boolean): IReadingCaption => {
   const date = formatDayFull(reading.day)
 
-  if (reading.kind === 'price') return { title: `${date} · курс`, detail: '' }
-  if (reading.kind === 'forecast') {
+  if (reading.kind === 'price') {
+    const sma = showSma50 && reading.sma50 !== undefined ? [`SMA 50: ${formatUsd(reading.sma50)}`] : []
     return {
-      title: `${date} · медиана прогноза`,
-      detail: `90%: ${formatUsd(reading.lower90)} — ${formatUsd(reading.upper90)}`
+      title: `${date} · курс`,
+      lines: [...changeToPrev(reading.price, reading.prev, 'к пред. дню'), ...sma]
     }
   }
+
+  if (reading.kind === 'forecast') {
+    return {
+      title: `${date} · прогноз, медиана`,
+      lines: [
+        `50%: ${formatUsd(reading.lower50)} — ${formatUsd(reading.upper50)}`,
+        `90%: ${formatUsd(reading.lower90)} — ${formatUsd(reading.upper90)}`
+      ]
+    }
+  }
+
+  const change = changeToPrev(reading.close, reading.prev, 'к пред. закрытию')
+  const volume = reading.volume !== undefined ? [`объём ${formatVolume(reading.volume)}`] : []
   return {
     title: `${date} · свеча`,
-    detail: `O ${formatNumber(reading.open)} H ${formatNumber(reading.high)} L ${formatNumber(reading.low)} C ${formatNumber(reading.close)}`
+    lines: [
+      `O ${formatNumber(reading.open)}  H ${formatNumber(reading.high)}  L ${formatNumber(reading.low)}  C ${formatNumber(reading.close)}`,
+      [...change, ...volume].join(' · ')
+    ]
   }
 }
 
-export const PriceHeader: FC<IPriceHeaderProps> = ({ price, change, changeLabel, reading }) => {
-  const caption = reading ? readingCaption(reading) : null
+export const PriceHeader: FC<IPriceHeaderProps> = ({ price, change, changeLabel, reading, showSma50 }) => {
+  const caption = reading ? readingCaption(reading, showSma50) : null
   const tone = change >= 0 ? styles.positive : styles.negative
 
   return (
@@ -44,11 +70,13 @@ export const PriceHeader: FC<IPriceHeaderProps> = ({ price, change, changeLabel,
         {caption ? (
           <>
             <span className={styles.title}>{caption.title}</span>
-            <span className={styles.detail}>{caption.detail}</span>
+            {caption.lines.map(line => (
+              <span key={line} className={styles.detail}>{line}</span>
+            ))}
           </>
         ) : (
           <span className={`${styles.change} ${tone}`}>
-            {change >= 0 ? <ArrowUpRight size={18} aria-hidden="true" /> : <ArrowDownRight size={18} aria-hidden="true" />}
+            {change >= 0 ? <ArrowUpRight size={16} aria-hidden="true" /> : <ArrowDownRight size={16} aria-hidden="true" />}
             {formatPercent(change)} {changeLabel}
           </span>
         )}

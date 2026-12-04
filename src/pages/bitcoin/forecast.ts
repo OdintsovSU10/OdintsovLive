@@ -138,3 +138,23 @@ export const backtest = (
     coverage50: in50 / samples
   }
 }
+
+/** Горизонты таблиц прогноза и проверки (совпадают со значениями horizonForWindow) */
+export const FORECAST_HORIZONS = [7, 14, 30, 60] as const
+
+export interface IHorizonRow {
+  horizon: number
+  /** Прогноз на последний день горизонта; null — истории не хватает */
+  end: ForecastPoint | null
+  result: BacktestResult | null
+}
+
+/** Прогноз и проверка модели по каждому горизонту; параметры модели от горизонта не зависят — прогноз считается один раз */
+export const buildHorizonRows = (points: PricePoint[]): IHorizonRow[] => {
+  const longest = forecastPrices(points, FORECAST_HORIZONS[FORECAST_HORIZONS.length - 1])
+  return FORECAST_HORIZONS.map(horizon => ({
+    horizon,
+    end: longest[horizon - 1] ?? null,
+    result: backtest(points, horizon)
+  }))
+}

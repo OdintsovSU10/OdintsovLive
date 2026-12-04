@@ -31,5 +31,18 @@ export const formatPercent = (value: number) => `${value > 0 ? '+' : ''}${(value
 /** Без знака: «12,3%» */
 export const formatShare = (value: number) => `${(value * 100).toFixed(1).replace('.', ',')}%`
 
+const oneDecimalFormatter = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+
+/** Тысячи с одним знаком: 46 412 → «46,4» */
+export const formatThousands = (value: number) => oneDecimalFormatter.format(value / 1000)
+
+/** Диапазон в тысячах: «46,4–55,8» */
+export const formatThousandsRange = (low: number, high: number) => `${formatThousands(low)}–${formatThousands(high)}`
+
+/** Объём в долларах: «12,3 млрд $» */
+export const formatVolume = (value: number) => `${formatCompact(value)} $`
+
+/** Кратность: «1,4×» */
+export const formatRatio = (value: number) => `${oneDecimalFormatter.format(value)}×`
 
 export const formatTime = (timestamp: number) => timeFormatter.format(new Date(timestamp))

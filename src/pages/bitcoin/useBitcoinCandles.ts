@@ -6,14 +6,18 @@ export interface Candle {
   high: number
   low: number
   close: number
+  /** Объём в BTC (kline[5]) */
+  volume: number
+  /** Объём в USDT (kline[7]) */
+  quoteVolume: number
 }
 
 const BINANCE_URL = '/btc-api/binance/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=400'
-const CACHE_KEY = 'bitcoin-candles-v1'
+const CACHE_KEY = 'bitcoin-candles-v2'
 const CACHE_TTL_MS = 10 * 60 * 1000
 const REFRESH_MS = 5 * 60 * 1000
 
-type BinanceKline = [number, string, string, string, string, ...unknown[]]
+type BinanceKline = [number, string, string, string, string, string, number, string, ...unknown[]]
 
 interface CachePayload {
   fetchedAt: number
@@ -29,9 +33,13 @@ const isCandle = (value: unknown): value is Candle => {
     && typeof candle.high === 'number'
     && typeof candle.low === 'number'
     && typeof candle.close === 'number'
+    && typeof candle.volume === 'number'
+    && typeof candle.quoteVolume === 'number'
     && candle.open > 0
     && candle.close > 0
     && candle.high >= candle.low
+    && Number.isFinite(candle.volume)
+    && Number.isFinite(candle.quoteVolume)
   )
 }
 
@@ -73,20 +81,20 @@ const fetchCandles = async (): Promise<Candle[]> => {
     open: Number(row[1]),
     high: Number(row[2]),
     low: Number(row[3]),
-    close: Number(row[4])
+    close: Number(row[4]),
+    volume: Number(row[5]),
+    quoteVolume: Number(row[7])
   }))
 
   return candles.filter(isCandle)
 }
 
-export function useBitcoinCandles(enabled: boolean) {
+export function useBitcoinCandles() {
   const [candles, setCandles] = useState<Candle[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!enabled) return
-
     let cancelled = false
 
     const load = async (force: boolean) => {
@@ -127,7 +135,7 @@ export function useBitcoinCandles(enabled: boolean) {
       cancelled = true
       window.clearInterval(timer)
     }
-  }, [enabled])
+  }, [])
 
   return { candles, loading, error }
 }
