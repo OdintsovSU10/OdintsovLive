@@ -7,11 +7,13 @@ interface IChartLegendProps {
   candles: boolean
   overlays: IOverlayFlags
   showForecast: boolean
+  /** Линия «По аналогам» есть на графике */
+  showAnalogs: boolean
   /** Дата начала прошлого прогноза; null — проверка выключена */
   checkLabel: string | null
 }
 
-export const ChartLegend: FC<IChartLegendProps> = ({ candles, overlays, showForecast, checkLabel }) => (
+export const ChartLegend: FC<IChartLegendProps> = ({ candles, overlays, showForecast, showAnalogs, checkLabel }) => (
   <ul className={styles.legend} aria-label="Обозначения графика">
     {!candles && (
       <li className={styles.legendItem}>
@@ -33,9 +35,15 @@ export const ChartLegend: FC<IChartLegendProps> = ({ candles, overlays, showFore
     )}
     {showForecast && (
       <>
+        {showAnalogs && (
+          <li className={styles.legendItem}>
+            <span className={`${styles.swatch} ${styles.swatchAnalog}`} />
+            По аналогам
+          </li>
+        )}
         <li className={styles.legendItem}>
           <span className={`${styles.swatch} ${styles.swatchMedian}`} />
-          Прогноз
+          Тренд
         </li>
         <li className={styles.legendItem}>
           <span className={`${styles.swatch} ${styles.swatchBand} ${styles.swatchBand50}`} />

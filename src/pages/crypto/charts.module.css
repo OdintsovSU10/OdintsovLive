@@ -1,5 +1,6 @@
 .plot {
   position: relative;
+  container-type: inline-size;
   flex: 1 1 0;
   width: 100%;
   min-width: 0;
@@ -43,20 +44,14 @@
 .legend {
   display: flex;
   flex: 0 0 auto;
-  gap: 14px;
+  flex-wrap: wrap;
+  gap: 2px 14px;
   margin: 4px 0 0;
   padding: 0 0 2px;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
   list-style: none;
   color: var(--text-secondary);
   font-size: 0.72rem;
   white-space: nowrap;
-}
-
-.legend::-webkit-scrollbar {
-  display: none;
 }
 
 .legendItem {
@@ -67,11 +62,11 @@
   white-space: nowrap;
 }
 
-/* Узкий телефон: легенда в одну строку без обрезки */
+/* Узкий телефон: легенда плотнее, при нехватке места — вторая строка */
 @media (max-width: 430px) {
   .legend {
-    gap: 10px;
-    font-size: 0.68rem;
+    gap: 2px 7px;
+    font-size: 0.66rem;
   }
 
   .legendItem {
@@ -79,7 +74,7 @@
   }
 
   .swatch {
-    width: 12px;
+    width: 10px;
   }
 }
 
@@ -91,7 +86,11 @@
 }
 
 .swatchMedian {
-  border-top: 2px dashed var(--chart-2);
+  border-top: 1px dashed color-mix(in srgb, var(--chart-2) 60%, transparent);
+}
+
+.swatchAnalog {
+  border-top: 2px solid var(--chart-7);
 }
 
 .swatchSma50 {

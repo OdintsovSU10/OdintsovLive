@@ -49,6 +49,11 @@
   outline: none;
 }
 
+/* Карточка показаний не перехватывает события: жесты идут в график */
+.chart :global(.recharts-tooltip-wrapper) {
+  pointer-events: none;
+}
+
 .chartDragging {
   cursor: grabbing;
 }

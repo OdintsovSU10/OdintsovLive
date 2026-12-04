@@ -11,11 +11,12 @@ import { RangeBar } from './RangeBar'
 import { RefreshControl } from './RefreshControl'
 import { BottomSheet } from '../../components/ui/BottomSheet'
 import { computeAnalytics } from './analytics'
-import { priceRange, visibleRange, type CursorReading } from './chartData'
+import { priceRange, visibleRange } from './chartData'
 import type { ICoin } from './coins'
 import { buildHorizonRows, horizonForWindow } from './forecast'
 import { dayKey, formatDayShort } from './format'
 import { removeKey } from './storage'
+import { useAnalogs } from './useAnalogs'
 import { useChartModel } from './useChartModel'
 import { useChartViewport } from './useChartViewport'
 import { useCoinCandles } from './useCoinCandles'
@@ -27,6 +28,8 @@ import { useOverlays } from './useOverlays'
 import styles from './CryptoPage.module.css'
 
 const DEFAULT_WINDOW_DAYS = 90
+/** График свечей показывает последние 400 дневных свечей; весь запрошенный ряд (1000) нужен только аналогам */
+const CHART_CANDLES = 400
 /** Ключи прежней версии страницы (только биткоин) — больше не нужны */
 const LEGACY_KEYS = ['bitcoin-forecast-history-v1', 'bitcoin-price-history-v1', 'bitcoin-candles-v2', 'bitcoin-ticker-v1']
 
@@ -40,10 +43,10 @@ export default function CryptoPage() {
 
   const tickerIds = useMemo(() => [...new Set([...favorites.map(item => item.id), coin.id])], [favorites, coin.id])
   const ticker = useCoinTickers(tickerIds)
-  const { candles, status: candlesStatus } = useCoinCandles(coin, last?.price ?? null)
+  const { candles: allCandles, status: candlesStatus } = useCoinCandles(coin, last?.price ?? null)
+  const candles = useMemo(() => allCandles.slice(-CHART_CANDLES), [allCandles])
 
   const [requestedMode, setRequestedMode] = useState<ChartMode>('line')
-  const [cursor, setCursor] = useState<CursorReading | null>(null)
   const [checkEnabled, setCheckEnabled] = useState(false)
   const [pickerOpen, setPickerOpen] = useState(false)
   const [overlaysOpen, setOverlaysOpen] = useState(false)
@@ -63,14 +66,20 @@ export default function CryptoPage() {
   // Другая монета: курсор и смещение сбрасываются, ширина окна остаётся
   useEffect(() => {
     resetView()
-    setCursor(null)
   }, [coin.id])
 
-  useEffect(() => {
-    setCursor(null)
-  }, [mode, windowDays, offset])
-
-  const { check, lineRows, candleRows } = useChartModel(points, volumes, candles, windowDays, offset, horizon, checkEnabled)
+  const analogRows = useAnalogs(points, allCandles)
+  const analog = overlays.analogs ? (analogRows.find(row => row.horizon === horizon)?.forecast ?? null) : null
+  const { check, lineRows, candleRows } = useChartModel(
+    points,
+    volumes,
+    candles,
+    windowDays,
+    offset,
+    horizon,
+    checkEnabled,
+    analog
+  )
   const horizonRows = useMemo(() => buildHorizonRows(points), [points])
   const analytics = useMemo(() => computeAnalytics(points, volumes), [points, volumes])
   const range30 = useMemo(() => priceRange(points, 30), [points])
@@ -136,8 +145,6 @@ export default function CryptoPage() {
               price={current}
               change={change24h}
               changeLabel={quote ? 'за 24 часа' : 'с начала суток (UTC)'}
-              reading={cursor}
-              showSma50={overlays.sma50}
             />
           </div>
           {!isPhone && range30 && current !== null && (
@@ -171,7 +178,6 @@ export default function CryptoPage() {
           onModeChange={handleModeChange}
           onToggleOverlay={toggleOverlay}
           onOpenOverlays={() => setOverlaysOpen(true)}
-          onCursor={setCursor}
           onRetry={history.refresh}
         />
         <InfoTabs
@@ -179,6 +185,7 @@ export default function CryptoPage() {
           points={points}
           analytics={analytics}
           horizonRows={horizonRows}
+          analogRows={analogRows}
           horizon={horizon}
           basePrice={last?.price ?? 0}
           checkDate={checkDate}

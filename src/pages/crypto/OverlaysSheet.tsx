@@ -5,6 +5,7 @@ import type { OverlayKey } from './useOverlays'
 import styles from './OverlaysSheet.module.css'
 
 const OVERLAYS: { key: OverlayKey; label: string }[] = [
+  { key: 'analogs', label: 'Аналоги' },
   { key: 'sma50', label: 'SMA 50' },
   { key: 'sma200', label: 'SMA 200' },
   { key: 'log', label: 'Логарифмическая шкала' }

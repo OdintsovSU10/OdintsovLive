@@ -13,7 +13,7 @@ export interface Candle {
 
 export type CandlesStatus = 'loading' | 'ready' | 'unavailable' | 'error'
 
-const CACHE_PREFIX = 'crypto-candles-v1:'
+const CACHE_PREFIX = 'crypto-candles-v3:'
 /** Допустимое расхождение закрытия свечи с ценой CoinGecko: больше — это другая монета с тем же тикером */
 const MAX_PRICE_GAP = 0.05
 const NO_CANDLES: Candle[] = []
@@ -53,7 +53,7 @@ const readCache = (coinId: string): ICachePayload | null => {
 }
 
 const fetchCandles = async (symbol: string): Promise<Candle[]> => {
-  const payload = await fetchJson<BinanceKline[]>(`${BINANCE_API}/klines?symbol=${symbol}&interval=1d&limit=400`)
+  const payload = await fetchJson<BinanceKline[]>(`${BINANCE_API}/klines?symbol=${symbol}&interval=1d&limit=1000`)
   return payload
     .map(row => ({ timestamp: row[0], open: Number(row[1]), high: Number(row[2]), low: Number(row[3]), close: Number(row[4]) }))
     .filter(isCandle)

@@ -5,12 +5,17 @@ import { CheckToggle } from './CheckToggle'
 import { ForecastTable } from './ForecastTable'
 import { MetricsGrid } from './MetricsGrid'
 import { ReturnsTable } from './ReturnsTable'
+import type { IAnalogRow } from './analogs'
 import type { IAnalytics } from './analytics'
 import type { IHorizonRow, PricePoint } from './forecast'
+import { dayKey, formatDayYear } from './format'
 import { readJson, writeJson } from './storage'
 import styles from './InfoTabs.module.css'
 
 type TabKey = 'metrics' | 'forecast' | 'check' | 'returns'
+
+/** Сколько ближайших аналогов называем по датам */
+const SIMILAR_SHOWN = 3
 
 const TAB_KEY = 'crypto-tab-v1'
 
@@ -32,6 +37,7 @@ interface IInfoTabsProps {
   points: PricePoint[]
   analytics: IAnalytics
   horizonRows: IHorizonRow[]
+  analogRows: IAnalogRow[]
   horizon: number
   basePrice: number
   /** Дата прошлого прогноза; null — истории не хватает */
@@ -45,6 +51,7 @@ export const InfoTabs: FC<IInfoTabsProps> = ({
   points,
   analytics,
   horizonRows,
+  analogRows,
   horizon,
   basePrice,
   checkDate,
@@ -59,6 +66,11 @@ export const InfoTabs: FC<IInfoTabsProps> = ({
   const tabs = withMetrics ? MOBILE_TABS : DESKTOP_TABS
   const tab = tabs.includes(stored) ? stored : 'forecast'
   const options: SegmentOption<TabKey>[] = tabs.map(value => ({ value, label: TAB_LABELS[value] }))
+
+  const similar = analogRows
+    .find(row => row.horizon === horizon)
+    ?.forecast?.starts.slice(0, SIMILAR_SHOWN)
+    .map(start => formatDayYear(dayKey(start)))
 
   const handleChange = (next: TabKey) => {
     setStored(next)
@@ -76,15 +88,16 @@ export const InfoTabs: FC<IInfoTabsProps> = ({
         )}
         {tab === 'forecast' && (
           <>
-            <ForecastTable rows={horizonRows} basePrice={basePrice} activeHorizon={horizon} />
+            {similar && similar.length > 0 && <p className={styles.note}>Похожие периоды: {similar.join(', ')}</p>}
+            <ForecastTable rows={horizonRows} analogRows={analogRows} basePrice={basePrice} activeHorizon={horizon} />
             {checkDate && <CheckToggle enabled={checkEnabled} date={checkDate} onToggle={onToggleCheck} />}
             <p className={styles.note}>
-              Случайное блуждание с трендом: тренд — половина годового, разброс по волатильности за 90 дней, но не ниже
-              годовой. Объём — CoinGecko, сутки по UTC. Не инвестиционная рекомендация.
+              Тренд и полосы — случайное блуждание: тренд — половина годового, разброс по волатильности за 90 дней, но не
+              ниже годовой. Аналоги — 7 самых похожих 30-дневных отрезков истории и что было после них. Объём — CoinGecko, сутки по UTC. Не инвестиционная рекомендация.
             </p>
           </>
         )}
-        {tab === 'check' && <BacktestTable rows={horizonRows} activeHorizon={horizon} />}
+        {tab === 'check' && <BacktestTable rows={horizonRows} analogRows={analogRows} activeHorizon={horizon} />}
         {tab === 'returns' && <ReturnsTable analytics={analytics} />}
       </div>
     </aside>

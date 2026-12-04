@@ -20,6 +20,7 @@ const PERIOD_OPTIONS: SegmentOption<PeriodValue>[] = [
 ]
 
 const OVERLAY_CHIPS: { key: OverlayKey; label: string }[] = [
+  { key: 'analogs', label: 'Аналоги' },
   { key: 'sma50', label: 'SMA 50' },
   { key: 'sma200', label: 'SMA 200' },
   { key: 'log', label: 'Лог.' }

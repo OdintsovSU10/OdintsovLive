@@ -1,10 +1,6 @@
 const shortDayFormatter = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', timeZone: 'UTC' })
-const fullDayFormatter = new Intl.DateTimeFormat('ru-RU', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC'
-})
+const dayYearFormatter = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+const weekdayFormatter = new Intl.DateTimeFormat('ru-RU', { weekday: 'short', timeZone: 'UTC' })
 const timeFormatter = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' })
 const compactFormatter = new Intl.NumberFormat('ru-RU', { notation: 'compact', maximumFractionDigits: 1 })
 
@@ -41,8 +37,16 @@ const dayToDate = (day: string) => new Date(`${day}T00:00:00Z`)
 /** «4 дек.» */
 export const formatDayShort = (day: string) => shortDayFormatter.format(dayToDate(day))
 
-/** «4 декабря 2026 г.» */
-export const formatDayFull = (day: string) => fullDayFormatter.format(dayToDate(day))
+/** «4 дек. 2026» (без «г.» из системного формата) */
+export const formatDayYear = (day: string) =>
+  dayYearFormatter
+    .formatToParts(dayToDate(day))
+    .filter(part => part.type === 'day' || part.type === 'month' || part.type === 'year')
+    .map(part => part.value)
+    .join(' ')
+
+/** «4 дек. 2026, чт» */
+export const formatDayWeekday = (day: string) => `${formatDayYear(day)}, ${weekdayFormatter.format(dayToDate(day))}`
 
 /** «98 123 $», «66,49 $», «0,05519 $» */
 export const formatPrice = (value: number) => priceFormatters[tier(value)].format(value)

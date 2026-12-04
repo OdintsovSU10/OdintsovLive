@@ -2,7 +2,7 @@ import type { FC } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { CandleChart } from './CandleChart'
 import { ChartToolbar, type ChartMode } from './ChartToolbar'
-import type { CandleRow, ChartRow, CursorReading, IOverlayFlags } from './chartData'
+import type { CandleRow, ChartRow, IOverlayFlags } from './chartData'
 import { formatDayShort } from './format'
 import { PriceChart } from './PriceChart'
 import type { OverlayKey } from './useOverlays'
@@ -33,7 +33,6 @@ interface IChartCardProps {
   onModeChange: (mode: ChartMode) => void
   onToggleOverlay: (key: OverlayKey) => void
   onOpenOverlays: () => void
-  onCursor: (reading: CursorReading | null) => void
   onRetry: () => void
 }
 
@@ -57,7 +56,6 @@ export const ChartCard: FC<IChartCardProps> = ({
   onModeChange,
   onToggleOverlay,
   onOpenOverlays,
-  onCursor,
   onRetry
 }) => {
   const current = view.offset === 0
@@ -100,7 +98,6 @@ export const ChartCard: FC<IChartCardProps> = ({
               showForecast={current}
               checkLabel={checkLabel}
               lastDay={current ? lastDay : null}
-              onCursor={onCursor}
             />
           ) : (
             <PriceChart
@@ -109,7 +106,6 @@ export const ChartCard: FC<IChartCardProps> = ({
               showForecast={current}
               checkLabel={checkLabel}
               lastDay={current ? lastDay : null}
-              onCursor={onCursor}
             />
           )}
         </div>

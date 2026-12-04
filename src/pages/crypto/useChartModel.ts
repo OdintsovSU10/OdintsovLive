@@ -7,6 +7,7 @@ import {
   type ChartRow,
   type CheckForecast
 } from './chartData'
+import type { IAnalogForecast } from './analogs'
 import { forecastFrom, forecastPrices, type ForecastPoint, type IVolumePoint, type PricePoint } from './forecast'
 import type { Candle } from './useCoinCandles'
 
@@ -17,7 +18,7 @@ interface IChartModel {
   candleRows: CandleRow[]
 }
 
-/** Прогноз, прошлый прогноз и ряды обоих графиков на общем окне (ширина и смещение) */
+/** Прогноз, аналоги, прошлый прогноз и ряды обоих графиков на общем окне (ширина и смещение) */
 export const useChartModel = (
   points: PricePoint[],
   volumes: IVolumePoint[],
@@ -25,7 +26,8 @@ export const useChartModel = (
   windowDays: number,
   offset: number,
   horizon: number,
-  checkEnabled: boolean
+  checkEnabled: boolean,
+  analog: IAnalogForecast | null
 ): IChartModel => {
   const forecast = useMemo(() => forecastPrices(points, horizon), [points, horizon])
 
@@ -40,12 +42,12 @@ export const useChartModel = (
   const shownCheck = checkEnabled ? check : null
 
   const lineRows = useMemo(
-    () => buildLineRows(points, windowDays, forecast, shownCheck, offset, lookups),
-    [points, windowDays, forecast, shownCheck, offset, lookups]
+    () => buildLineRows(points, windowDays, forecast, shownCheck, analog, offset, lookups),
+    [points, windowDays, forecast, shownCheck, analog, offset, lookups]
   )
   const candleRows = useMemo(
-    () => buildCandleRows(candles, windowDays, offset, forecast, shownCheck, lookups),
-    [candles, windowDays, offset, forecast, shownCheck, lookups]
+    () => buildCandleRows(candles, windowDays, offset, forecast, shownCheck, analog, lookups),
+    [candles, windowDays, offset, forecast, shownCheck, analog, lookups]
   )
 
   return { forecast, check, lineRows, candleRows }

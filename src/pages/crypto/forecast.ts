@@ -48,7 +48,7 @@ export const BACKTEST_WINDOW_DAYS = 180
 
 const MIN_RETURNS = 20
 const BACKTEST_MIN_INDEX = 91
-const DAY_MS = 24 * 60 * 60 * 1000
+export const DAY_MS = 24 * 60 * 60 * 1000
 const Z_50 = 0.674
 const Z_90 = 1.645
 

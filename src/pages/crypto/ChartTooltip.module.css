@@ -1,0 +1,88 @@
+/* Обёртка recharts стоит в (0, 0) графика и шириной с него (cqw — ширина .plot); карточка прижата к углу области построения */
+.anchor {
+  position: relative;
+  width: 100cqw;
+  height: 0;
+  pointer-events: none;
+}
+
+.card {
+  position: absolute;
+  top: 30px;
+  width: 190px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  color: var(--text-primary);
+  font-size: 12px;
+  line-height: 1.35;
+  pointer-events: none;
+}
+
+/* Правый угол: поле графика 8 + отступ 8 */
+.right {
+  right: 16px;
+}
+
+/* Левый угол: ось Y 56 + отступ 8 */
+.left {
+  left: 64px;
+}
+
+.date {
+  margin-bottom: 4px;
+  color: var(--text-primary);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.section + .section {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+
+.heading {
+  margin-bottom: 2px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.label {
+  flex: 0 0 auto;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.value {
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.up {
+  color: var(--tone-ok-text);
+}
+
+.down {
+  color: var(--tone-bad-text);
+}
+
+@media (max-width: 767px) {
+  .card {
+    width: 170px;
+    padding: 6px 8px;
+  }
+}

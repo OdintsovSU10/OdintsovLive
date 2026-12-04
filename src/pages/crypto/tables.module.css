@@ -117,14 +117,14 @@
   color: var(--text-primary);
 }
 
-/* Узкая панель — колонку 50% убираем, чтобы таблица помещалась */
-@container (max-width: 309px) {
-  .optional {
+/* Узкая панель — тренд убираем, в самой узкой — ещё и 50%; таблица без горизонтальной прокрутки */
+@container (max-width: 399px) {
+  .optionalTrend {
     display: none;
   }
 }
 
-@container (max-width: 399px) {
+@container (max-width: 559px) {
   .optionalWide {
     display: none;
   }

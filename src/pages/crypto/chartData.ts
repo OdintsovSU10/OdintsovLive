@@ -1,7 +1,7 @@
-import type { MouseHandlerDataParam } from 'recharts'
 import { sma } from './analytics'
+import { ANALOG_COUNT, priceFromLog, type IAnalogForecast } from './analogs'
 import { dayKey } from './format'
-import type { ForecastPoint, IVolumePoint, Period, PricePoint } from './forecast'
+import { DAY_MS, type ForecastPoint, type IVolumePoint, type Period, type PricePoint } from './forecast'
 import type { Candle } from './useCoinCandles'
 
 export const PERIOD_DAYS: Record<Period, number> = {
@@ -11,12 +11,21 @@ export const PERIOD_DAYS: Record<Period, number> = {
   '365d': 365
 }
 
+/** Ключ поля строки с путём k-го аналога */
+export const analogPathKey = (index: number): `path${number}` => `path${index}`
+
 interface IForecastFields {
+  /** Медиана аналогов, цена */
+  analog?: number
+  /** Изменение медианы аналогов к цене стыка (доля) */
+  analogDelta?: number
   median?: number
   band50?: [number, number]
   band90?: [number, number]
   checkMedian?: number
   checkBand?: [number, number]
+  /** Пути отдельных аналогов: path0 … path6 */
+  [key: `path${number}`]: number | undefined
 }
 
 /** Поля, общие для строк линии и свечей: наложения, объём и предыдущее закрытие */
@@ -45,12 +54,6 @@ export interface CandleRow extends IForecastFields, IOverlayFields {
   close?: number
   range?: [number, number]
 }
-
-/** Показания под курсором — отображаются в PriceHeader */
-export type CursorReading =
-  | { kind: 'price'; day: string; price: number; prev?: number; sma50?: number }
-  | { kind: 'forecast'; day: string; median: number; lower50: number; upper50: number; lower90: number; upper90: number }
-  | { kind: 'candle'; day: string; open: number; high: number; low: number; close: number; prev?: number; volume?: number }
 
 export interface CheckForecast {
   base: PricePoint
@@ -97,6 +100,35 @@ const applyLookups = (row: IOverlayFields & { day: string }, lookups: IDayLookup
   row.sma200 = lookups.sma200.get(row.day)
 }
 
+/** Аналоги: от цены стыка, дни — стык + h (история аналогов может отличаться от ряда графика) */
+const addAnalogs = <R extends IForecastFields & { day: string }>(
+  rows: Map<string, R>,
+  makeRow: (day: string) => R,
+  seam: { day: string; price: number },
+  analog: IAnalogForecast
+) => {
+  const seamRow: IForecastFields | undefined = rows.get(seam.day)
+  if (!seamRow) return
+
+  const seamMs = Date.parse(`${seam.day}T00:00:00Z`)
+  seamRow.analog = seam.price
+  analog.logPaths.forEach((_, index) => {
+    seamRow[analogPathKey(index)] = seam.price
+  })
+
+  for (let step = 1; step <= analog.horizon; step += 1) {
+    const day = dayKey(seamMs + step * DAY_MS)
+    const existing = rows.get(day) ?? makeRow(day)
+    rows.set(day, existing)
+    const row: IForecastFields = existing
+    row.analog = priceFromLog(seam.price, analog.logMedian[step - 1])
+    row.analogDelta = row.analog / seam.price - 1
+    analog.logPaths.forEach((path, index) => {
+      row[analogPathKey(index)] = priceFromLog(seam.price, path[step - 1])
+    })
+  }
+}
+
 /**
  * Веер прогноза поверх уже собранных строк: стык — последний факт, дальше строки будущих дней
  * (только позже seamDay). Прошлый прогноз ложится на существующие строки.
@@ -106,7 +138,8 @@ const addForecast = <R extends IForecastFields & { day: string }>(
   makeRow: (day: string) => R,
   seam: { day: string; price: number },
   forecast: ForecastPoint[],
-  check: CheckForecast | null
+  check: CheckForecast | null,
+  analog: IAnalogForecast | null
 ) => {
   const seamRow = rows.get(seam.day)
   if (!seamRow) return
@@ -125,6 +158,8 @@ const addForecast = <R extends IForecastFields & { day: string }>(
     row.band50 = [point.lower50, point.upper50]
     row.band90 = [point.lower90, point.upper90]
   }
+
+  if (analog) addAnalogs(rows, makeRow, seam, analog)
 
   if (!check) return
 
@@ -150,6 +185,7 @@ export const buildLineRows = (
   windowDays: number,
   forecast: ForecastPoint[],
   check: CheckForecast | null,
+  analog: IAnalogForecast | null,
   offsetDays: number,
   lookups: IDayLookups
 ): ChartRow[] => {
@@ -172,7 +208,7 @@ export const buildLineRows = (
 
   const last = points[end - 1]
   if (offsetDays === 0 && last) {
-    addForecast(rows, day => ({ day }), { day: dayKey(last.timestamp), price: last.price }, forecast, check)
+    addForecast(rows, day => ({ day }), { day: dayKey(last.timestamp), price: last.price }, forecast, check, analog)
   }
 
   return sortedRows(rows)
@@ -185,6 +221,7 @@ export const buildCandleRows = (
   offsetDays: number,
   forecast: ForecastPoint[],
   check: CheckForecast | null,
+  analog: IAnalogForecast | null,
   lookups: IDayLookups
 ): CandleRow[] => {
   const { start, end } = windowBounds(candles.length, windowDays, offsetDays)
@@ -210,7 +247,7 @@ export const buildCandleRows = (
 
   const last = candles[end - 1]
   if (offsetDays === 0 && last) {
-    addForecast(rows, day => ({ day }), { day: dayKey(last.timestamp), price: last.close }, forecast, check)
+    addForecast(rows, day => ({ day }), { day: dayKey(last.timestamp), price: last.close }, forecast, check, analog)
   }
 
   return sortedRows(rows)
@@ -220,9 +257,11 @@ export interface IOverlayFlags {
   sma50: boolean
   sma200: boolean
   log: boolean
+  /** Прогноз «по аналогам» */
+  analogs: boolean
 }
 
-/** Домен оси Y для свечей: low/high, полосы прогноза и включённые SMA, с полями (на лог-шкале — в долях) */
+/** Домен оси Y для свечей: low/high, полосы прогноза, аналоги и включённые SMA, с полями (на лог-шкале — в долях) */
 export const candleDomain = (rows: CandleRow[], flags: IOverlayFlags): [number, number] => {
   let min = Number.POSITIVE_INFINITY
   let max = Number.NEGATIVE_INFINITY
@@ -241,6 +280,10 @@ export const candleDomain = (rows: CandleRow[], flags: IOverlayFlags): [number, 
     include(row.checkBand?.[1])
     if (flags.sma50) include(row.sma50)
     if (flags.sma200) include(row.sma200)
+    if (flags.analogs) {
+      include(row.analog)
+      for (let index = 0; index < ANALOG_COUNT; index += 1) include(row[analogPathKey(index)])
+    }
   }
 
   if (!Number.isFinite(min) || !Number.isFinite(max) || min <= 0) return [0, 1]
@@ -252,47 +295,6 @@ export const candleDomain = (rows: CandleRow[], flags: IOverlayFlags): [number, 
 
   const padding = (max - min) * 0.06 || max * 0.01
   return [min - padding, max + padding]
-}
-
-const forecastReading = (row: IForecastFields & { day: string }): CursorReading | null =>
-  row.median !== undefined && row.band50 && row.band90
-    ? {
-        kind: 'forecast',
-        day: row.day,
-        median: row.median,
-        lower50: row.band50[0],
-        upper50: row.band50[1],
-        lower90: row.band90[0],
-        upper90: row.band90[1]
-      }
-    : null
-
-export const readingFromRow = (row: ChartRow): CursorReading | null =>
-  row.price !== undefined
-    ? { kind: 'price', day: row.day, price: row.price, prev: row.prev, sma50: row.sma50 }
-    : forecastReading(row)
-
-export const readingFromCandle = (row: CandleRow): CursorReading | null =>
-  row.open !== undefined && row.high !== undefined && row.low !== undefined && row.close !== undefined
-    ? {
-        kind: 'candle',
-        day: row.day,
-        open: row.open,
-        high: row.high,
-        low: row.low,
-        close: row.close,
-        prev: row.prev,
-        volume: row.volume
-      }
-    : forecastReading(row)
-
-/** Индекс строки под курсором из события recharts v3 (null — курсор ушёл) */
-export const getActiveIndex = (state: MouseHandlerDataParam): number | null => {
-  const raw = state.activeTooltipIndex ?? state.activeIndex
-  if (raw === null || raw === undefined) return null
-
-  const index = Number(raw)
-  return Number.isInteger(index) && index >= 0 ? index : null
 }
 
 /** Подпись видимого диапазона: список дат окна → «4 дек. — 3 мар.» (ключи дней) */
