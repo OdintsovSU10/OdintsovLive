@@ -25,6 +25,7 @@
 
 /* Вертикальный жест отдан графику: страница не прокручивается, горизонталь — листание и курсор */
 .chart {
+  position: relative;
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
@@ -56,6 +57,11 @@
 
 .chartDragging {
   cursor: grabbing;
+}
+
+/* Режим линейки: касание ставит точку, график не листается */
+.chartRuler {
+  cursor: crosshair;
 }
 
 /* Подпись окна и «К текущему» поверх графика, правее оси Y */

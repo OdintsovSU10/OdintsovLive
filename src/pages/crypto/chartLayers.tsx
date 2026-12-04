@@ -2,7 +2,9 @@ import type { ReactElement } from 'react'
 import { Area, CartesianGrid, Line, ReferenceLine, Tooltip, XAxis, YAxis } from 'recharts'
 import { ANALOG_COUNT } from './analogs'
 import { analogPathKey, type IOverlayFlags } from './chartData'
-import { formatAxisPrice, formatDayShort } from './format'
+import { intradayTicks } from './axisTicks'
+import { formatAxisKey, formatAxisPrice } from './format'
+import type { Interval } from './intervals'
 
 /** Слева ось Y шириной 56, справа поле 8 — те же значения в useChartViewport и в панели объёма */
 export const Y_AXIS_WIDTH = 56
@@ -19,24 +21,33 @@ export const renderNothing = () => null
 /** Карточка закреплена в углу графика (ChartTooltip), recharts держит обёртку в (0, 0) */
 const TOOLTIP_POSITION = { x: 0, y: 0 }
 
+interface IAxesOptions {
+  log: boolean
+  domain: [number, number] | ['auto', 'auto']
+  tooltip: ReactElement
+  interval: Interval
+  /** Ключи строк графика — из них выбираются подписи внутридневной оси X */
+  keys: string[]
+  /** Касание: карточка держится до отпускания (см. ниже) */
+  keepActive: boolean
+  /** Идёт линейка: карточки и вертикальной линии курсора нет */
+  tooltipHidden: boolean
+}
+
 /** Сетка, оси и подсказка с карточкой показаний; общие для линии и свечей */
 /**
  * keepActive — на сенсорном экране браузер после касания шлёт mouseleave и прячет карточку сразу;
  * держим её видимой, гасит её сам ChartTooltip (через 2,5 с после отпускания)
  */
-export const renderAxes = (
-  log: boolean,
-  domain: [number, number] | ['auto', 'auto'],
-  tooltip: ReactElement,
-  keepActive: boolean
-) => [
+export const renderAxes = ({ log, domain, tooltip, interval, keys, keepActive, tooltipHidden }: IAxesOptions) => [
   <CartesianGrid key="grid" strokeDasharray="3 3" stroke="var(--border)" vertical={false} />,
   <XAxis
     key="x"
     dataKey="day"
     scale="band"
     tick={AXIS_TICK}
-    tickFormatter={formatDayShort}
+    ticks={intradayTicks(keys, interval)}
+    tickFormatter={(key: string) => formatAxisKey(key, interval)}
     axisLine={false}
     tickLine={false}
     minTickGap={32}
@@ -54,22 +65,23 @@ export const renderAxes = (
   <Tooltip
     key="tooltip"
     content={tooltip}
-    active={keepActive ? true : undefined}
-    cursor={CURSOR}
+    active={tooltipHidden ? false : keepActive ? true : undefined}
+    cursor={tooltipHidden ? false : CURSOR}
     position={TOOLTIP_POSITION}
     isAnimationActive={false}
     allowEscapeViewBox={{ x: false, y: false }}
   />
 ]
 
-export const renderTodayLine = (lastDay: string | null) =>
+/** Граница факта и прогноза: на дневных — «сегодня», на внутридневных — «сейчас» */
+export const renderTodayLine = (lastDay: string | null, interval: Interval) =>
   lastDay ? (
     <ReferenceLine
       key="today"
       x={lastDay}
       stroke="var(--border)"
       strokeDasharray="4 4"
-      label={{ value: 'сегодня', position: 'insideTopLeft', fill: 'var(--text-muted)', fontSize: 11 }}
+      label={{ value: interval === '1d' ? 'сегодня' : 'сейчас', position: interval === '1d' ? 'insideTopLeft' : 'insideTopRight', fill: 'var(--text-muted)', fontSize: 11 }}
     />
   ) : null
 

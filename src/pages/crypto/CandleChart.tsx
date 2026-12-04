@@ -14,6 +14,9 @@ import {
 } from './chartLayers'
 import { ChartLegend } from './ChartLegend'
 import { ChartTooltip } from './ChartTooltip'
+import { GeometryProbe } from './GeometryProbe'
+import type { Interval } from './intervals'
+import type { IChartGeometry } from './ruler'
 import { useMediaQuery } from './useMediaQuery'
 import { VolumePanel } from './VolumePanel'
 import styles from './charts.module.css'
@@ -27,6 +30,10 @@ interface ICandleChartProps {
   /** Дата начала прошлого прогноза (подпись); null — проверка выключена */
   checkLabel: string | null
   lastDay: string | null
+  interval: Interval
+  /** Идёт линейка: карточка значений скрыта */
+  tooltipHidden: boolean
+  onGeometry: (geometry: IChartGeometry | null) => void
 }
 
 const CandleChartView: FC<ICandleChartProps> = ({
@@ -36,14 +43,18 @@ const CandleChartView: FC<ICandleChartProps> = ({
   error,
   showForecast,
   checkLabel,
-  lastDay
+  lastDay,
+  interval,
+  tooltipHidden,
+  onGeometry
 }) => {
   const touch = useMediaQuery('(pointer: coarse)')
   const showCheck = showForecast && checkLabel !== null
   const showAnalogs = showForecast && overlays.analogs
+  const keys = useMemo(() => rows.map(row => row.day), [rows])
   const rowsByDay = useMemo(() => new Map(rows.map(row => [row.day, row])), [rows])
   const hasAnalogs = useMemo(() => showAnalogs && rows.some(row => row.analog !== undefined), [rows, showAnalogs])
-  const tooltip = <ChartTooltip rows={rowsByDay} overlays={overlays} checkLabel={showCheck ? checkLabel : null} />
+  const tooltip = <ChartTooltip rows={rowsByDay} overlays={overlays} checkLabel={showCheck ? checkLabel : null} interval={interval} />
   const renderCandle = useCallback(
     (props: unknown) => <CandleShape {...(props as CandleShapeProps)} log={overlays.log} />,
     [overlays.log]
@@ -58,8 +69,9 @@ const CandleChartView: FC<ICandleChartProps> = ({
       <div className={styles.plot}>
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={rows} syncId={SYNC_ID} margin={CHART_MARGIN} accessibilityLayer={false}>
-            {renderAxes(overlays.log, candleDomain(rows, overlays), tooltip, touch)}
-            {showForecast && renderTodayLine(lastDay)}
+            {renderAxes({ log: overlays.log, domain: candleDomain(rows, overlays), tooltip, interval, keys, keepActive: touch, tooltipHidden })}
+            <GeometryProbe log={overlays.log} onChange={onGeometry} />
+            {showForecast && renderTodayLine(lastDay, interval)}
             {renderForecastBands(showForecast, showCheck)}
             <Bar dataKey="range" name="Свечи" shape={renderCandle} isAnimationActive={false} legendType="none" />
             {renderSmaLines(overlays)}

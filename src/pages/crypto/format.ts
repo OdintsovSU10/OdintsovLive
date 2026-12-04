@@ -1,7 +1,10 @@
+import { INTERVAL_CONFIG, keyToMs, type Interval } from './intervals'
+
 const shortDayFormatter = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 const dayYearFormatter = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 const weekdayFormatter = new Intl.DateTimeFormat('ru-RU', { weekday: 'short', timeZone: 'UTC' })
 const timeFormatter = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' })
+const localDayFormatter = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short' })
 const compactFormatter = new Intl.NumberFormat('ru-RU', { notation: 'compact', maximumFractionDigits: 1 })
 
 const currency = (options: Intl.NumberFormatOptions) =>
@@ -63,8 +66,9 @@ export const formatAxisPrice = (value: number) => {
   return (level === 'medium' ? axisMediumFormatter : axisSmallFormatter).format(value)
 }
 
-/** Со знаком: «+1,2%» */
-export const formatPercent = (value: number) => `${value > 0 ? '+' : ''}${(value * 100).toFixed(1).replace('.', ',')}%`
+/** Со знаком: «+1,2%»; digits — знаков после запятой */
+export const formatPercent = (value: number, digits = 1) =>
+  `${value > 0 ? '+' : ''}${(value * 100).toFixed(digits).replace('.', ',')}%`
 
 /** Без знака: «12,3%» */
 export const formatShare = (value: number) => `${(value * 100).toFixed(1).replace('.', ',')}%`
@@ -90,3 +94,70 @@ export const formatVolume = (value: number) => `${formatCompact(value)} $`
 export const formatRatio = (value: number) => `${oneDecimalFormatter.format(value)}×`
 
 export const formatTime = (timestamp: number) => timeFormatter.format(new Date(timestamp))
+
+/** Подпись ключа строки графика. Дневной ключ — день UTC, внутридневной — свеча в местном времени */
+const keyDate = (key: string) => new Date(keyToMs(key))
+
+/** «4 дек. 14:00» — подпись оси X и диапазона на 1ч */
+export const formatKeyDateTime = (key: string) => {
+  const date = keyDate(key)
+  return `${localDayFormatter.format(date)} ${timeFormatter.format(date)}`
+}
+
+/** «4 дек., 14:35» — карточка значений */
+export const formatKeyTooltip = (key: string) => {
+  const date = keyDate(key)
+  return `${localDayFormatter.format(date)}, ${timeFormatter.format(date)}`
+}
+
+/** Местная дата ключа «2026-12-04» — чтобы заметить смену суток */
+const localDate = (key: string) => {
+  const date = keyDate(key)
+  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`
+}
+
+/** Ось X: 1д — «4 дек.», 1ч — «4 дек. 14:00», 5м — «14:35», а в полночь — «5 дек.» */
+export const formatAxisKey = (key: string, interval: Interval) => {
+  if (interval === '1d') return formatDayShort(key)
+  if (interval === '1h') return formatKeyDateTime(key)
+
+  const date = keyDate(key)
+  return date.getHours() === 0 && date.getMinutes() === 0 ? localDayFormatter.format(date) : timeFormatter.format(date)
+}
+
+/** Подпись диапазона окна: 1д — «4 дек. — 3 мар.», 1ч — «4 дек. 14:00 — 5 дек. 02:00», 5м — «14:35 — 18:35» */
+export const formatRangeKeys = (from: string, to: string, interval: Interval) => {
+  if (interval === '1d') return `${formatDayShort(from)} — ${formatDayShort(to)}`
+  if (interval === '1h') return `${formatKeyDateTime(from)} — ${formatKeyDateTime(to)}`
+  if (localDate(from) === localDate(to)) return `${timeFormatter.format(keyDate(from))} — ${timeFormatter.format(keyDate(to))}`
+  return `${formatKeyDateTime(from)} — ${formatKeyDateTime(to)}`
+}
+
+/** Заголовок карточки значений */
+export const formatKeyTitle = (key: string, interval: Interval) =>
+  interval === '1d' ? formatDayWeekday(key) : formatKeyTooltip(key)
+
+const pluralRu = (count: number, forms: [string, string, string]) => {
+  const last = count % 10
+  const tens = count % 100
+  if (tens >= 11 && tens <= 14) return forms[2]
+  if (last === 1) return forms[0]
+  return last >= 2 && last <= 4 ? forms[1] : forms[2]
+}
+
+const MINUTES_IN_HOUR = 60
+const MINUTES_IN_DAY = 24 * MINUTES_IN_HOUR
+
+/** «18 свечей · 1 ч 30 мин»; на дневных — «18 дн.» */
+export const formatSpan = (bars: number, interval: Interval) => {
+  if (interval === '1d') return `${bars} дн.`
+  const candles = `${bars} ${pluralRu(bars, ['свеча', 'свечи', 'свечей'])}`
+  const total = Math.round((bars * INTERVAL_CONFIG[interval].stepMs) / 60000)
+  if (total <= 0) return candles
+
+  const days = Math.floor(total / MINUTES_IN_DAY)
+  const hours = Math.floor((total % MINUTES_IN_DAY) / MINUTES_IN_HOUR)
+  const minutes = total % MINUTES_IN_HOUR
+  const parts = [days > 0 ? `${days} дн.` : '', hours > 0 ? `${hours} ч` : '', minutes > 0 ? `${minutes} мин` : '']
+  return `${candles} · ${parts.filter(Boolean).join(' ')}`
+}

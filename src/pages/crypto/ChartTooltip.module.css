@@ -9,6 +9,8 @@
 .card {
   position: absolute;
   top: 30px;
+  /* Правый угол: поле графика 8 + отступ 8 */
+  right: 16px;
   width: 190px;
   padding: 8px 10px;
   border: 1px solid var(--border);
@@ -21,14 +23,10 @@
   pointer-events: none;
 }
 
-/* Правый угол: поле графика 8 + отступ 8 */
-.right {
-  right: 16px;
-}
-
-/* Левый угол: ось Y 56 + отступ 8 */
-.left {
-  left: 64px;
+/* Курсор под карточкой: остаётся на месте, но не закрывает линии */
+.covering {
+  opacity: 0.55;
+  transition: opacity 0.12s ease-out;
 }
 
 .date {
@@ -84,5 +82,11 @@
   .card {
     width: 170px;
     padding: 6px 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .covering {
+    transition: none;
   }
 }

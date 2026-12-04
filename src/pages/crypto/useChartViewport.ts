@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 
-export const MIN_WINDOW_DAYS = 7
-
 /** Слева у графика ось Y (width в PriceChart/CandleChart), справа поле — доля курсора считается по области построения */
 const PLOT_LEFT_PX = 56
 const PLOT_RIGHT_PX = 8
@@ -12,9 +10,9 @@ const WHEEL_SMOOTH_RATE = 0.002
 const WHEEL_FACTOR_MIN = 0.5
 const WHEEL_FACTOR_MAX = 2
 
-/** Ширина окна и смещение от правого края (дни); дробные — округляются при выдаче */
+/** Ширина окна и смещение от правого края (свечи); дробные — округляются при выдаче */
 interface IView {
-  windowDays: number
+  windowBars: number
   offset: number
 }
 
@@ -27,13 +25,13 @@ interface IDragState {
   startX: number
   startOffset: number
   width: number
-  windowDays: number
+  windowBars: number
 }
 
 interface IPinchState {
   startDistance: number
   startWindow: number
-  /** Индекс дня (дробный), который был под серединой между пальцами в начале щипка */
+  /** Индекс свечи (дробный), который был под серединой между пальцами в начале щипка */
   anchorIndex: number
   /** Щипок начат на текущем окне — держим правый край, чтобы прогноз не пропадал */
   atEnd: boolean
@@ -41,16 +39,16 @@ interface IPinchState {
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value))
 
-const clampWindow = (windowDays: number, length: number) =>
-  clamp(windowDays, MIN_WINDOW_DAYS, length > 0 ? Math.max(MIN_WINDOW_DAYS, length) : Number.POSITIVE_INFINITY)
+const clampWindow = (windowBars: number, length: number, min: number) =>
+  clamp(windowBars, min, length > 0 ? Math.max(min, length) : Number.POSITIVE_INFINITY)
 
-const clampOffset = (offset: number, windowDays: number, length: number) =>
-  clamp(offset, 0, Math.max(0, length - windowDays))
+const clampOffset = (offset: number, windowBars: number, length: number) =>
+  clamp(offset, 0, Math.max(0, length - windowBars))
 
 /** Ограничение длиной данных выводится при чтении, в состояние не пишется: сменился режим — прежняя ширина вернётся */
-const normalize = (view: IView, length: number): IView => {
-  const windowDays = clampWindow(view.windowDays, length)
-  return { windowDays, offset: clampOffset(view.offset, windowDays, length) }
+const normalize = (view: IView, length: number, min: number): IView => {
+  const windowBars = clampWindow(view.windowBars, length, min)
+  return { windowBars, offset: clampOffset(view.offset, windowBars, length) }
 }
 
 const distance = (a: IPoint, b: IPoint) => Math.hypot(a.x - b.x, a.y - b.y)
@@ -70,44 +68,47 @@ const wheelFactor = (event: WheelEvent) => {
 }
 
 /**
- * Окно графика: ширина (windowDays) и смещение (offset) в днях.
+ * Окно графика: ширина (windowBars) и смещение (offset) в свечах; minBars — наименьшая ширина при приближении.
  * Стрелки (шаг — полокна), перетаскивание мышью или пальцем, колесо и щипок двумя пальцами.
+ * Shift + мышь не листает — это линейка.
  */
-export const useChartViewport = (dataLength: number, initialWindowDays: number) => {
-  const [view, setView] = useState<IView>({ windowDays: initialWindowDays, offset: 0 })
+export const useChartViewport = (dataLength: number, initialWindowBars: number, minBars: number) => {
+  const [view, setView] = useState<IView>({ windowBars: initialWindowBars, offset: 0 })
   const [dragging, setDragging] = useState(false)
 
   const viewRef = useRef(view)
   const lengthRef = useRef(dataLength)
   lengthRef.current = dataLength
+  const minRef = useRef(minBars)
+  minRef.current = minBars
 
   const pointersRef = useRef(new Map<number, IPoint>())
   const dragRef = useRef<IDragState | null>(null)
   const pinchRef = useRef<IPinchState | null>(null)
   const wheelCleanupRef = useRef<(() => void) | null>(null)
 
-  const current = useCallback(() => normalize(viewRef.current, lengthRef.current), [])
+  const current = useCallback(() => normalize(viewRef.current, lengthRef.current, minRef.current), [])
 
   const commit = useCallback((next: IView) => {
     viewRef.current = next
     setView(next)
   }, [])
 
-  const safe = normalize(view, dataLength)
-  const windowDays = Math.round(safe.windowDays)
+  const safe = normalize(view, dataLength, minBars)
+  const windowBars = Math.round(safe.windowBars)
   const offset = Math.round(safe.offset)
-  const maxOffset = Math.max(0, dataLength - windowDays)
-  const step = Math.max(1, Math.round(windowDays / 2))
+  const maxOffset = Math.max(0, dataLength - windowBars)
+  const step = Math.max(1, Math.round(windowBars / 2))
 
   /** Приближение/отдаление: день под долей fraction остаётся под курсором, края — прижимаются */
   const zoomAt = useCallback(
     (factor: number, fraction: number) => {
       const length = lengthRef.current
-      const { windowDays: from, offset: fromOffset } = current()
-      const to = clampWindow(from * factor, length)
+      const { windowBars: from, offset: fromOffset } = current()
+      const to = clampWindow(from * factor, length, minRef.current)
       // На текущем окне (offset 0) правый край прижат — иначе прогноз пропадает с первого шага
       const nextOffset = fromOffset < 0.5 ? 0 : fromOffset + (1 - fraction) * (from - to)
-      commit({ windowDays: to, offset: clampOffset(nextOffset, to, length) })
+      commit({ windowBars: to, offset: clampOffset(nextOffset, to, length) })
     },
     [commit, current]
   )
@@ -138,7 +139,7 @@ export const useChartViewport = (dataLength: number, initialWindowDays: number) 
       startX: point.x,
       startOffset: Math.round(now.offset),
       width: element.clientWidth || 1,
-      windowDays: Math.round(now.windowDays)
+      windowBars: Math.round(now.windowBars)
     }
   }
 
@@ -147,8 +148,8 @@ export const useChartViewport = (dataLength: number, initialWindowDays: number) 
     const fraction = plotFraction(element, (first.x + second.x) / 2)
     pinchRef.current = {
       startDistance: Math.max(1, distance(first, second)),
-      startWindow: now.windowDays,
-      anchorIndex: lengthRef.current - now.offset - now.windowDays + fraction * now.windowDays,
+      startWindow: now.windowBars,
+      anchorIndex: lengthRef.current - now.offset - now.windowBars + fraction * now.windowBars,
       atEnd: now.offset < 0.5
     }
     dragRef.current = null
@@ -158,10 +159,14 @@ export const useChartViewport = (dataLength: number, initialWindowDays: number) 
     const pinch = pinchRef.current
     if (!pinch) return
     const length = lengthRef.current
-    const nextWindow = clampWindow(pinch.startWindow * (pinch.startDistance / Math.max(1, distance(first, second))), length)
+    const nextWindow = clampWindow(
+      pinch.startWindow * (pinch.startDistance / Math.max(1, distance(first, second))),
+      length,
+      minRef.current
+    )
     const fraction = plotFraction(element, (first.x + second.x) / 2)
     const nextOffset = pinch.atEnd ? 0 : length - pinch.anchorIndex - (1 - fraction) * nextWindow
-    commit({ windowDays: nextWindow, offset: clampOffset(nextOffset, nextWindow, length) })
+    commit({ windowBars: nextWindow, offset: clampOffset(nextOffset, nextWindow, length) })
   }
 
   const firstTwo = (): [IPoint, IPoint] | null => {
@@ -171,7 +176,7 @@ export const useChartViewport = (dataLength: number, initialWindowDays: number) 
 
   // Листание перетаскиванием влево-вправо; вертикальный жест остаётся прокрутке страницы (touch-action: pan-y)
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (event.pointerType === 'mouse' && event.button !== 0) return
+    if (event.pointerType === 'mouse' && (event.button !== 0 || event.shiftKey)) return
     const element = event.currentTarget
     pointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
     element.setPointerCapture(event.pointerId)
@@ -195,8 +200,8 @@ export const useChartViewport = (dataLength: number, initialWindowDays: number) 
     const drag = dragRef.current
     if (!drag) return
     const length = lengthRef.current
-    const shift = Math.round((event.clientX - drag.startX) / (drag.width / drag.windowDays))
-    commit({ windowDays: viewRef.current.windowDays, offset: clampOffset(drag.startOffset + shift, drag.windowDays, length) })
+    const shift = Math.round((event.clientX - drag.startX) / (drag.width / drag.windowBars))
+    commit({ windowBars: viewRef.current.windowBars, offset: clampOffset(drag.startOffset + shift, drag.windowBars, length) })
   }
 
   const onPointerEnd = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -221,17 +226,17 @@ export const useChartViewport = (dataLength: number, initialWindowDays: number) 
   }
 
   return {
-    windowDays,
+    windowBars,
     offset,
     dragging,
     chartRef,
     canEarlier: offset < maxOffset,
     canLater: offset > 0,
-    earlier: () => commit({ windowDays: viewRef.current.windowDays, offset: clampOffset(offset + step, windowDays, dataLength) }),
-    later: () => commit({ windowDays: viewRef.current.windowDays, offset: clampOffset(offset - step, windowDays, dataLength) }),
-    reset: () => commit({ windowDays: viewRef.current.windowDays, offset: 0 }),
+    earlier: () => commit({ windowBars: viewRef.current.windowBars, offset: clampOffset(offset + step, windowBars, dataLength) }),
+    later: () => commit({ windowBars: viewRef.current.windowBars, offset: clampOffset(offset - step, windowBars, dataLength) }),
+    reset: () => commit({ windowBars: viewRef.current.windowBars, offset: 0 }),
     /** Ширина окна кнопкой периода: смещение сбрасывается */
-    setWindow: (days: number) => commit({ windowDays: days, offset: 0 }),
+    setWindow: (bars: number) => commit({ windowBars: bars, offset: 0 }),
     pointerProps: { onPointerDown, onPointerMove, onPointerUp: onPointerEnd, onPointerCancel: onPointerEnd }
   }
 }

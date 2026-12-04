@@ -28,8 +28,6 @@ export interface BacktestResult {
   coverage50: number
 }
 
-export type Period = '7d' | '30d' | '90d' | '365d'
-
 /** Горизонт прогноза (дней) от ширины окна графика */
 export const horizonForWindow = (windowDays: number): number => {
   if (windowDays <= 7) return 7
@@ -57,6 +55,32 @@ const sampleStd = (values: number[]): number => {
   return Math.sqrt(values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / (values.length - 1))
 }
 
+/** Настройки модели: шаг свечи, окна σ и учёт тренда; дневные значения — по умолчанию */
+export interface IForecastModel {
+  stepMs: number
+  /** Последние N доходностей для σ */
+  volLookback: number
+  /** Нижняя граница σ — по последним N доходностям (Infinity — по всей серии) */
+  volFloor: number
+  /** Тренд = эта доля среднего роста за год; 0 — тренда нет */
+  driftShrink: number
+}
+
+export const DAILY_MODEL: IForecastModel = {
+  stepMs: DAY_MS,
+  volLookback: VOL_LOOKBACK_DAYS,
+  volFloor: VOL_FLOOR_DAYS,
+  driftShrink: DRIFT_SHRINK
+}
+
+/** Внутридневные свечи: σ по 90 последним доходностям, но не ниже σ всей серии; тренд не берём */
+export const intradayModel = (stepMs: number): IForecastModel => ({
+  stepMs,
+  volLookback: VOL_LOOKBACK_DAYS,
+  volFloor: Number.POSITIVE_INFINITY,
+  driftShrink: 0
+})
+
 interface ModelParams {
   /** Дневной тренд лог-доходности */
   mu: number
@@ -65,7 +89,7 @@ interface ModelParams {
 }
 
 /** Параметры модели по points[0..endIndex] */
-const estimateParams = (points: PricePoint[], endIndex: number): ModelParams | null => {
+const estimateParams = (points: PricePoint[], endIndex: number, model: IForecastModel): ModelParams | null => {
   const end = Math.min(endIndex, points.length - 1)
   const returns: number[] = []
   for (let i = 1; i <= end; i += 1) {
@@ -74,17 +98,22 @@ const estimateParams = (points: PricePoint[], endIndex: number): ModelParams | n
 
   if (returns.length < MIN_RETURNS) return null
 
-  const sigma = Math.max(sampleStd(returns.slice(-VOL_LOOKBACK_DAYS)), sampleStd(returns.slice(-VOL_FLOOR_DAYS)))
+  const sigma = Math.max(sampleStd(returns.slice(-model.volLookback)), sampleStd(returns.slice(-model.volFloor)))
   if (!Number.isFinite(sigma) || sigma <= 0) return null
 
   const drift = returns.slice(-DRIFT_LOOKBACK_DAYS)
-  const mu = (DRIFT_SHRINK * drift.reduce((sum, value) => sum + value, 0)) / drift.length
+  const mu = (model.driftShrink * drift.reduce((sum, value) => sum + value, 0)) / drift.length
   return { mu, sigma }
 }
 
 /** Прогноз по данным points[0..endIndex]: лог-блуждание с трендом, полосы растут как √h */
-export const forecastFrom = (points: PricePoint[], endIndex: number, horizonDays: number): ForecastPoint[] => {
-  const params = estimateParams(points, endIndex)
+export const forecastFrom = (
+  points: PricePoint[],
+  endIndex: number,
+  horizonDays: number,
+  model: IForecastModel = DAILY_MODEL
+): ForecastPoint[] => {
+  const params = estimateParams(points, endIndex, model)
   if (!params) return []
   const { mu, sigma } = params
 
@@ -96,7 +125,7 @@ export const forecastFrom = (points: PricePoint[], endIndex: number, horizonDays
     const spread = sigma * Math.sqrt(step)
 
     return {
-      timestamp: base.timestamp + step * DAY_MS,
+      timestamp: base.timestamp + step * model.stepMs,
       median: base.price * Math.exp(center),
       lower50: base.price * Math.exp(center - Z_50 * spread),
       upper50: base.price * Math.exp(center + Z_50 * spread),
@@ -106,8 +135,11 @@ export const forecastFrom = (points: PricePoint[], endIndex: number, horizonDays
   })
 }
 
-export const forecastPrices = (points: PricePoint[], horizonDays: number): ForecastPoint[] =>
-  forecastFrom(points, points.length - 1, horizonDays)
+export const forecastPrices = (
+  points: PricePoint[],
+  horizonDays: number,
+  model: IForecastModel = DAILY_MODEL
+): ForecastPoint[] => forecastFrom(points, points.length - 1, horizonDays, model)
 
 /** Проверка модели на истории: прогноз на horizonDays от каждого дня окна против факта */
 export const backtest = (

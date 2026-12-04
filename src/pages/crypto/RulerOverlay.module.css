@@ -1,0 +1,90 @@
+/* Слой поверх графика; события ловит обёртка графика, не он */
+.overlay {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.up {
+  --ruler-color: var(--chart-positive);
+  --ruler-text: var(--tone-ok-text);
+}
+
+.down {
+  --ruler-color: var(--chart-negative);
+  --ruler-text: var(--tone-bad-text);
+}
+
+.svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.box {
+  fill: color-mix(in srgb, var(--ruler-color) 12%, transparent);
+  stroke: var(--ruler-color);
+  stroke-width: 1;
+}
+
+.arrow {
+  fill: none;
+  stroke: var(--ruler-color);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dot {
+  fill: var(--ruler-color);
+}
+
+.plaque {
+  --shift-x: 8px;
+  --shift-y: calc(-100% - 8px);
+  position: absolute;
+  padding: 4px 8px;
+  border: 1px solid var(--ruler-color);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  font-size: 12px;
+  line-height: 1.35;
+  white-space: nowrap;
+  transform: translate(var(--shift-x), var(--shift-y));
+}
+
+.plaqueLeft {
+  --shift-x: calc(-100% - 8px);
+}
+
+.plaqueBelow {
+  --shift-y: 8px;
+}
+
+.change {
+  color: var(--ruler-text);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.span {
+  color: var(--text-secondary);
+}
+
+.hint {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 12px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}

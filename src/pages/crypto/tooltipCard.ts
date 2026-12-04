@@ -1,5 +1,6 @@
 import type { CandleRow, ChartRow, IOverlayFlags } from './chartData'
-import { formatDayWeekday, formatPercent, formatPlain, formatVolume } from './format'
+import { formatKeyTitle, formatPercent, formatPlain, formatVolume } from './format'
+import type { Interval } from './intervals'
 
 export type TooltipRow = ChartRow | CandleRow
 
@@ -37,7 +38,7 @@ const changeItem = (label: string, value: number, prev: number | undefined): ITo
 const volumeItem = (volume: number | undefined): ITooltipItem[] =>
   volume === undefined ? [] : [{ label: 'Объём', value: formatVolume(volume) }]
 
-const factItems = (row: TooltipRow, overlays: IOverlayFlags): ITooltipItem[] => {
+const factItems = (row: TooltipRow, overlays: IOverlayFlags, interval: Interval): ITooltipItem[] => {
   if (isCandleRow(row)) {
     const { open, high, low, close } = row
     if (open === undefined || high === undefined || low === undefined || close === undefined) return []
@@ -54,7 +55,7 @@ const factItems = (row: TooltipRow, overlays: IOverlayFlags): ITooltipItem[] => 
   if (row.price === undefined) return []
   return [
     { label: 'Цена', value: formatPlain(row.price) },
-    ...changeItem('Изменение за день', row.price, row.prev),
+    ...changeItem(interval === '1d' ? 'Изменение за день' : 'Изменение', row.price, row.prev),
     ...(overlays.sma50 && row.sma50 !== undefined ? [{ label: 'SMA 50', value: formatPlain(row.sma50) }] : []),
     ...(overlays.sma200 && row.sma200 !== undefined ? [{ label: 'SMA 200', value: formatPlain(row.sma200) }] : []),
     ...volumeItem(row.volume)
@@ -73,9 +74,14 @@ const forecastItems = (row: TooltipRow, overlays: IOverlayFlags): ITooltipItem[]
 }
 
 /** Карточка подсказки: факт или (у дней без факта) прогноз, плюс прошлый прогноз, если день в его окне */
-export const buildTooltipCard = (row: TooltipRow, overlays: IOverlayFlags, checkLabel: string | null): ITooltipCard => {
+export const buildTooltipCard = (
+  row: TooltipRow,
+  overlays: IOverlayFlags,
+  checkLabel: string | null,
+  interval: Interval
+): ITooltipCard => {
   const isFact = isCandleRow(row) ? row.close !== undefined : row.price !== undefined
-  const items = isFact ? factItems(row, overlays) : forecastItems(row, overlays)
+  const items = isFact ? factItems(row, overlays, interval) : forecastItems(row, overlays)
   const sections: ITooltipSection[] = items.length > 0 ? [{ items }] : []
 
   const band = row.checkBand
@@ -89,5 +95,5 @@ export const buildTooltipCard = (row: TooltipRow, overlays: IOverlayFlags, check
     })
   }
 
-  return { title: formatDayWeekday(row.day), sections }
+  return { title: formatKeyTitle(row.day, interval), sections }
 }

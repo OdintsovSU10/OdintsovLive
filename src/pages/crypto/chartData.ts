@@ -1,15 +1,8 @@
 import { sma } from './analytics'
 import { ANALOG_COUNT, priceFromLog, type IAnalogForecast } from './analogs'
-import { dayKey } from './format'
-import { DAY_MS, type ForecastPoint, type IVolumePoint, type Period, type PricePoint } from './forecast'
+import type { ForecastPoint, IVolumePoint, PricePoint } from './forecast'
+import { INTERVAL_CONFIG, WINDOW_OPTIONS, keyToMs, rowKey, type Interval } from './intervals'
 import type { Candle } from './useCoinCandles'
-
-export const PERIOD_DAYS: Record<Period, number> = {
-  '7d': 7,
-  '30d': 30,
-  '90d': 90,
-  '365d': 365
-}
 
 /** Ключ поля строки с путём k-го аналога */
 export const analogPathKey = (index: number): `path${number}` => `path${index}`
@@ -60,37 +53,38 @@ export interface CheckForecast {
   points: ForecastPoint[]
 }
 
-/** Кнопка периода, которой соответствует ширина окна; 'custom' — ширина между кнопками */
-export const periodForWindow = (windowDays: number, dataLength: number): Period | 'custom' => {
-  const entries = Object.entries(PERIOD_DAYS) as [Period, number][]
-  const match = entries.find(([, days]) => days === windowDays || (days >= dataLength && windowDays === dataLength))
-  return match ? match[0] : 'custom'
+/** Ширина окна (свечей) кнопки периода, которой соответствует окно; null — ширина между кнопками */
+export const periodForWindow = (windowBars: number, dataLength: number, interval: Interval): number | null => {
+  const match = WINDOW_OPTIONS[interval].find(
+    ({ bars }) => bars === windowBars || (bars >= dataLength && windowBars === dataLength)
+  )
+  return match ? match.bars : null
 }
 
-const windowBounds = (length: number, windowDays: number, offsetDays: number) => {
-  const end = Math.max(0, length - offsetDays)
-  const start = Math.max(0, end - windowDays)
+const windowBounds = (length: number, windowBars: number, offsetBars: number) => {
+  const end = Math.max(0, length - offsetBars)
+  const start = Math.max(0, end - windowBars)
   return { start, end }
 }
 
-/** Значения по дням, не входящие в сам ряд цен: SMA (по дневным ценам) и объём (CoinGecko) */
+/** Значения по свечам, не входящие в сам ряд цен: SMA (по ценам серии) и объём (дневной — CoinGecko, внутридневной — Binance) */
 export interface IDayLookups {
   sma50: Map<string, number>
   sma200: Map<string, number>
   volume: Map<string, number>
 }
 
-export const buildDayLookups = (points: PricePoint[], volumes: IVolumePoint[]): IDayLookups => {
+export const buildDayLookups = (points: PricePoint[], volumes: IVolumePoint[], interval: Interval): IDayLookups => {
   const toMap = (series: (number | null)[]) => {
     const map = new Map<string, number>()
     series.forEach((value, index) => {
-      if (value !== null) map.set(dayKey(points[index].timestamp), value)
+      if (value !== null) map.set(rowKey(points[index].timestamp, interval), value)
     })
     return map
   }
 
   const volume = new Map<string, number>()
-  for (const item of volumes) volume.set(dayKey(item.timestamp), item.value)
+  for (const item of volumes) volume.set(rowKey(item.timestamp, interval), item.value)
 
   return { sma50: toMap(sma(points, 50)), sma200: toMap(sma(points, 200)), volume }
 }
@@ -100,24 +94,25 @@ const applyLookups = (row: IOverlayFields & { day: string }, lookups: IDayLookup
   row.sma200 = lookups.sma200.get(row.day)
 }
 
-/** Аналоги: от цены стыка, дни — стык + h (история аналогов может отличаться от ряда графика) */
+/** Аналоги: от цены стыка, свечи — стык + h (история аналогов может отличаться от ряда графика) */
 const addAnalogs = <R extends IForecastFields & { day: string }>(
   rows: Map<string, R>,
   makeRow: (day: string) => R,
   seam: { day: string; price: number },
-  analog: IAnalogForecast
+  analog: IAnalogForecast,
+  interval: Interval
 ) => {
   const seamRow: IForecastFields | undefined = rows.get(seam.day)
   if (!seamRow) return
 
-  const seamMs = Date.parse(`${seam.day}T00:00:00Z`)
+  const seamMs = keyToMs(seam.day)
   seamRow.analog = seam.price
   analog.logPaths.forEach((_, index) => {
     seamRow[analogPathKey(index)] = seam.price
   })
 
   for (let step = 1; step <= analog.horizon; step += 1) {
-    const day = dayKey(seamMs + step * DAY_MS)
+    const day = rowKey(seamMs + step * INTERVAL_CONFIG[interval].stepMs, interval)
     const existing = rows.get(day) ?? makeRow(day)
     rows.set(day, existing)
     const row: IForecastFields = existing
@@ -139,7 +134,8 @@ const addForecast = <R extends IForecastFields & { day: string }>(
   seam: { day: string; price: number },
   forecast: ForecastPoint[],
   check: CheckForecast | null,
-  analog: IAnalogForecast | null
+  analog: IAnalogForecast | null,
+  interval: Interval
 ) => {
   const seamRow = rows.get(seam.day)
   if (!seamRow) return
@@ -149,7 +145,7 @@ const addForecast = <R extends IForecastFields & { day: string }>(
   seamRow.band90 = [seam.price, seam.price]
 
   for (const point of forecast) {
-    const day = dayKey(point.timestamp)
+    const day = rowKey(point.timestamp, interval)
     if (day <= seam.day) continue
 
     const row = rows.get(day) ?? makeRow(day)
@@ -159,17 +155,17 @@ const addForecast = <R extends IForecastFields & { day: string }>(
     row.band90 = [point.lower90, point.upper90]
   }
 
-  if (analog) addAnalogs(rows, makeRow, seam, analog)
+  if (analog) addAnalogs(rows, makeRow, seam, analog, interval)
 
   if (!check) return
 
-  const baseRow = rows.get(dayKey(check.base.timestamp))
+  const baseRow = rows.get(rowKey(check.base.timestamp, interval))
   if (baseRow) {
     baseRow.checkMedian = check.base.price
     baseRow.checkBand = [check.base.price, check.base.price]
   }
   for (const point of check.points) {
-    const row = rows.get(dayKey(point.timestamp))
+    const row = rows.get(rowKey(point.timestamp, interval))
     if (!row) continue
     row.checkMedian = point.median
     row.checkBand = [point.lower90, point.upper90]
@@ -182,18 +178,19 @@ const sortedRows = <R extends { day: string }>(rows: Map<string, R>): R[] =>
 /** Ряды для линейного графика: факт, веер прогноза и (по желанию) прошлый прогноз */
 export const buildLineRows = (
   points: PricePoint[],
-  windowDays: number,
+  windowBars: number,
   forecast: ForecastPoint[],
   check: CheckForecast | null,
   analog: IAnalogForecast | null,
-  offsetDays: number,
-  lookups: IDayLookups
+  offsetBars: number,
+  lookups: IDayLookups,
+  interval: Interval
 ): ChartRow[] => {
-  const { start, end } = windowBounds(points.length, windowDays, offsetDays)
+  const { start, end } = windowBounds(points.length, windowBars, offsetBars)
   const rows = new Map<string, ChartRow>()
 
   for (let i = start; i < end; i += 1) {
-    const day = dayKey(points[i].timestamp)
+    const day = rowKey(points[i].timestamp, interval)
     const prev = points[i - 1]?.price
     const row: ChartRow = {
       day,
@@ -207,8 +204,9 @@ export const buildLineRows = (
   }
 
   const last = points[end - 1]
-  if (offsetDays === 0 && last) {
-    addForecast(rows, day => ({ day }), { day: dayKey(last.timestamp), price: last.price }, forecast, check, analog)
+  if (offsetBars === 0 && last) {
+    const seam = { day: rowKey(last.timestamp, interval), price: last.price }
+    addForecast(rows, day => ({ day }), seam, forecast, check, analog, interval)
   }
 
   return sortedRows(rows)
@@ -217,19 +215,20 @@ export const buildLineRows = (
 /** Ряды для свечей: те же веер и прошлый прогноз, что на линии; стык — close последней свечи */
 export const buildCandleRows = (
   candles: Candle[],
-  windowDays: number,
-  offsetDays: number,
+  windowBars: number,
+  offsetBars: number,
   forecast: ForecastPoint[],
   check: CheckForecast | null,
   analog: IAnalogForecast | null,
-  lookups: IDayLookups
+  lookups: IDayLookups,
+  interval: Interval
 ): CandleRow[] => {
-  const { start, end } = windowBounds(candles.length, windowDays, offsetDays)
+  const { start, end } = windowBounds(candles.length, windowBars, offsetBars)
   const rows = new Map<string, CandleRow>()
 
   for (let i = start; i < end; i += 1) {
     const candle = candles[i]
-    const day = dayKey(candle.timestamp)
+    const day = rowKey(candle.timestamp, interval)
     const row: CandleRow = {
       day,
       open: candle.open,
@@ -246,8 +245,9 @@ export const buildCandleRows = (
   }
 
   const last = candles[end - 1]
-  if (offsetDays === 0 && last) {
-    addForecast(rows, day => ({ day }), { day: dayKey(last.timestamp), price: last.close }, forecast, check, analog)
+  if (offsetBars === 0 && last) {
+    const seam = { day: rowKey(last.timestamp, interval), price: last.close }
+    addForecast(rows, day => ({ day }), seam, forecast, check, analog, interval)
   }
 
   return sortedRows(rows)
@@ -297,13 +297,13 @@ export const candleDomain = (rows: CandleRow[], flags: IOverlayFlags): [number, 
   return [min - padding, max + padding]
 }
 
-/** Подпись видимого диапазона: список дат окна → «4 дек. — 3 мар.» (ключи дней) */
-export const visibleRange = (days: string[], windowDays: number, offsetDays: number): [string, string] | null => {
-  if (days.length === 0) return null
+/** Видимый диапазон окна: ключи первой и последней строки окна */
+export const visibleRange = (keys: string[], windowBars: number, offsetBars: number): [string, string] | null => {
+  if (keys.length === 0) return null
 
-  const { start, end } = windowBounds(days.length, windowDays, offsetDays)
-  const from = days[start]
-  const to = days[Math.max(start, end - 1)]
+  const { start, end } = windowBounds(keys.length, windowBars, offsetBars)
+  const from = keys[start]
+  const to = keys[Math.max(start, end - 1)]
   return from && to ? [from, to] : null
 }
 

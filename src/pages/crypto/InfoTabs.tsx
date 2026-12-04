@@ -9,6 +9,7 @@ import type { IAnalogRow } from './analogs'
 import type { IAnalytics } from './analytics'
 import type { IHorizonRow, PricePoint } from './forecast'
 import { dayKey, formatDayYear } from './format'
+import type { Interval } from './intervals'
 import { readJson, writeJson } from './storage'
 import styles from './InfoTabs.module.css'
 
@@ -26,6 +27,9 @@ const TAB_LABELS: Record<TabKey, string> = {
   returns: 'Доходности'
 }
 
+/** На телефоне вкладок четыре — подпись «Прогноз» короткая, а что он по дням, сказано в заметке */
+const FORECAST_LABEL_WIDE = 'Прогноз по дням'
+
 const DESKTOP_TABS: TabKey[] = ['forecast', 'check', 'returns']
 const MOBILE_TABS: TabKey[] = ['metrics', ...DESKTOP_TABS]
 
@@ -34,6 +38,8 @@ const isTab = (value: unknown): value is TabKey => typeof value === 'string' && 
 interface IInfoTabsProps {
   /** Телефон: метрики лежат во вкладке, а не в верхней ленте */
   withMetrics: boolean
+  /** Интервал графика: вкладки всегда дневные, при другом интервале об этом сказано в заметке */
+  interval: Interval
   points: PricePoint[]
   analytics: IAnalytics
   horizonRows: IHorizonRow[]
@@ -48,6 +54,7 @@ interface IInfoTabsProps {
 
 export const InfoTabs: FC<IInfoTabsProps> = ({
   withMetrics,
+  interval,
   points,
   analytics,
   horizonRows,
@@ -65,7 +72,10 @@ export const InfoTabs: FC<IInfoTabsProps> = ({
 
   const tabs = withMetrics ? MOBILE_TABS : DESKTOP_TABS
   const tab = tabs.includes(stored) ? stored : 'forecast'
-  const options: SegmentOption<TabKey>[] = tabs.map(value => ({ value, label: TAB_LABELS[value] }))
+  const options: SegmentOption<TabKey>[] = tabs.map(value => ({
+    value,
+    label: value === 'forecast' && !withMetrics ? FORECAST_LABEL_WIDE : TAB_LABELS[value]
+  }))
 
   const similar = analogRows
     .find(row => row.horizon === horizon)
@@ -88,6 +98,11 @@ export const InfoTabs: FC<IInfoTabsProps> = ({
         )}
         {tab === 'forecast' && (
           <>
+            {(interval !== '1d' || withMetrics) && (
+              <p className={styles.note}>
+                {interval === '1d' ? 'Таблицы, метрики и проверка — по дням.' : 'Таблицы, метрики и проверка — по дням, от интервала графика не зависят.'}
+              </p>
+            )}
             {similar && similar.length > 0 && <p className={styles.note}>Похожие периоды: {similar.join(', ')}</p>}
             <ForecastTable rows={horizonRows} analogRows={analogRows} basePrice={basePrice} activeHorizon={horizon} />
             {checkDate && <CheckToggle enabled={checkEnabled} date={checkDate} onToggle={onToggleCheck} />}

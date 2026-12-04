@@ -1,4 +1,4 @@
-/* Одна строка; на узком экране всё влезает в 344 px, на десктопе — в колонку графика */
+/* Телефон — одна строка в 344 px; на десктопе при нехватке ширины чипы наложений переносятся во вторую строку */
 .toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -78,6 +78,12 @@
 .iconButton:hover:not(:disabled) {
   border-color: var(--primary);
   background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.iconButtonOn {
+  border-color: var(--text-secondary);
+  background: var(--bg-tertiary);
   color: var(--text-primary);
 }
 

@@ -44,7 +44,12 @@
   font-size: 0.85rem;
 }
 
-.ui-segmented button:hover {
+.ui-segmented button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.ui-segmented button:hover:not(:disabled) {
   color: var(--text-primary);
 }
 

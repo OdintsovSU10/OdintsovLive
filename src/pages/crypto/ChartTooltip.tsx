@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FC } from 'react'
 import { usePlotArea } from 'recharts'
 import type { IOverlayFlags } from './chartData'
+import type { Interval } from './intervals'
 import { useMediaQuery } from './useMediaQuery'
 import { buildTooltipCard, type TooltipRow } from './tooltipCard'
 import styles from './ChartTooltip.module.css'
@@ -8,10 +9,9 @@ import styles from './ChartTooltip.module.css'
 /** Ширина карточки, px — совпадает с .card в CSS (на телефоне уже) */
 const CARD_WIDTH = 190
 const CARD_WIDTH_PHONE = 170
-/** Карточка с этой стороны закрыла бы точку под курсором — переезжает на противоположную */
-const FLIP_FRACTION = 0.65
-const FLIP_FRACTION_NARROW = 0.5
-const NARROW_PLOT_PX = 520
+/** Отступ карточки от правого края графика: поле 8 + отступ 8 (совпадает с .right в CSS) */
+const CARD_INSET_RIGHT = 16
+const PLOT_MARGIN_RIGHT = 8
 /** Касание: карточка уходит через столько мс без смены дня (палец отпущен — наведения уже нет) */
 const TOUCH_HOLD_MS = 2500
 
@@ -19,6 +19,7 @@ interface IChartTooltipProps {
   rows: ReadonlyMap<string, TooltipRow>
   overlays: IOverlayFlags
   checkLabel: string | null
+  interval: Interval
   /** Ниже приходят из recharts */
   active?: boolean
   label?: string | number
@@ -26,10 +27,11 @@ interface IChartTooltipProps {
 }
 
 /**
- * Карточка показаний, закреплённая в углу области построения. Обёртка recharts стоит в (0, 0) шириной
- * во весь график (100cqw), сторону и отступы задаёт CSS — карточка не следует за курсором и не прыгает.
+ * Карточка показаний, всегда в правом верхнем углу области построения. Обёртка recharts стоит в (0, 0) шириной
+ * во весь график (100cqw), отступы задаёт CSS — карточка не следует за курсором и не прыгает.
+ * Курсор прямо под карточкой (по X) — она остаётся на месте, но полупрозрачная: видно линии под ней.
  */
-export const ChartTooltip: FC<IChartTooltipProps> = ({ rows, overlays, checkLabel, active, label, coordinate }) => {
+export const ChartTooltip: FC<IChartTooltipProps> = ({ rows, overlays, checkLabel, interval, active, label, coordinate }) => {
   const plot = usePlotArea()
   const phone = useMediaQuery('(max-width: 767px)')
   const touch = useMediaQuery('(pointer: coarse)')
@@ -80,13 +82,13 @@ export const ChartTooltip: FC<IChartTooltipProps> = ({ rows, overlays, checkLabe
   if (!row) return <div ref={anchorRef} />
 
   const cardWidth = phone ? CARD_WIDTH_PHONE : CARD_WIDTH
-  const fraction = plot && plot.width > NARROW_PLOT_PX && plot.width > cardWidth * 3 ? FLIP_FRACTION : FLIP_FRACTION_NARROW
-  const onLeft = plot !== undefined && coordinate !== undefined && coordinate.x > plot.x + plot.width * fraction
-  const card = buildTooltipCard(row, overlays, checkLabel)
+  const cardLeft = plot ? plot.x + plot.width + PLOT_MARGIN_RIGHT - CARD_INSET_RIGHT - cardWidth : Number.POSITIVE_INFINITY
+  const covering = coordinate !== undefined && coordinate.x >= cardLeft
+  const card = buildTooltipCard(row, overlays, checkLabel, interval)
 
   return (
     <div ref={anchorRef} className={styles.anchor}>
-      <div className={`${styles.card} ${onLeft ? styles.left : styles.right}`}>
+      <div className={`${styles.card} ${covering ? styles.covering : ''}`}>
         <div className={styles.date}>{card.title}</div>
         {card.sections.map(section => (
           <div key={section.heading ?? 'main'} className={styles.section}>
