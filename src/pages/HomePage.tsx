@@ -1,5 +1,6 @@
 import Logo from '../components/Logo'
 import WeatherWidget from '../components/WeatherWidget'
+import { BitcoinTicker } from './home/BitcoinTicker'
 import { BotFeedCard } from './home/BotFeedCard'
 import { CarSummaryCard } from './home/CarSummaryCard'
 import { ExpensesCard } from './home/ExpensesCard'
@@ -21,7 +22,10 @@ export default function HomePage({ userId }: Props) {
   return (
     <div className="home-page">
       <div className="home-content">
-        <Logo size={80} />
+        <div className="home-top">
+          <Logo size={80} />
+          <BitcoinTicker />
+        </div>
         <HomeClock />
 
         <WeatherWidget />

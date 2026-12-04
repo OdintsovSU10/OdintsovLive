@@ -20,6 +20,61 @@
   margin: 0 auto 8px;
 }
 
+.home-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.home-top .logo {
+  margin: 0 !important;
+  justify-content: flex-start !important;
+}
+
+.home-btc {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-primary);
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: border-color 150ms ease-out;
+}
+
+.home-btc:hover {
+  border-color: var(--primary);
+}
+
+.home-btc svg {
+  color: #f7931a;
+}
+
+.home-btc-change {
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.home-btc-change.up {
+  color: var(--chart-positive);
+}
+
+.home-btc-change.down {
+  color: var(--chart-negative);
+}
+
 .home-content .logo .logo-text {
   flex: 0 0 auto !important;
 }

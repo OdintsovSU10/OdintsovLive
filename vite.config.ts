@@ -134,6 +134,18 @@ export default defineConfig(({ mode }) => {
           changeOrigin: true,
           secure: false
         },
+        '/btc-api/coingecko': {
+          target: 'https://api.coingecko.com',
+          changeOrigin: true,
+          secure: true,
+          rewrite: path => path.replace(/^\/btc-api\/coingecko/, '')
+        },
+        '/btc-api/binance': {
+          target: 'https://api.binance.com',
+          changeOrigin: true,
+          secure: true,
+          rewrite: path => path.replace(/^\/btc-api\/binance/, '')
+        },
         ...(fotTimesheetProxy ? { '/fot-api-timesheet': fotTimesheetProxy } : {}),
         ...(fotEmployeeEventsProxy ? { '/fot-api-employee-events': fotEmployeeEventsProxy } : {}),
         ...(fotDepartmentsProxy ? { '/fot-api-departments': fotDepartmentsProxy } : {}),
