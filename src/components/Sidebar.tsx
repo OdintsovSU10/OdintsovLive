@@ -35,6 +35,7 @@ const bodyLinks = [
 ]
 
 const otherLinks = [
+  { path: '/accountable', icon: Briefcase, label: 'Подотчёт' },
   { path: '/expenses', icon: ReceiptText, label: 'Траты' },
   { path: '/rent', icon: Home, label: 'Аренда' },
   { path: '/car', icon: Car, label: 'Машина' },

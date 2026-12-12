@@ -1,0 +1,55 @@
+import { useState } from 'react'
+import { supabase } from '../../lib/supabase'
+import { currencies, decimal, minor } from './ledger.mjs'
+import { useAction } from './data'
+import { accountName, labels, today, type Account, type Entry, type Kind } from './types'
+
+function value(form: FormData,key: string) {return String(form.get(key)??'').trim()}
+function Feedback({busy,error}:{busy:boolean;error:string}) {
+  return <>{busy && <span role="status">Сохранение…</span>}{error && <span role="alert">{error}</span>}</>
+}
+export function ReportForm({saved}:{saved:(id:string)=>void}) {
+  const a=useAction()
+  return <form onSubmit={e=>{e.preventDefault(); const f=new FormData(e.currentTarget); void a.run(async()=>{
+    if(value(f,'ends') && value(f,'ends')<value(f,'starts')) throw new Error('Окончание не может быть раньше начала')
+    const {data,error}=await supabase.from('ac_reports').insert({title:value(f,'title'),purpose:value(f,'purpose'),starts:value(f,'starts'),ends:value(f,'ends')||null}).select('id').single()
+    if(error) throw error; saved(data.id)
+  })}}><fieldset disabled={a.busy}><legend>Новый отчёт</legend>
+    <label>Название<input name="title" maxLength={150} required/></label><label>Назначение<input name="purpose"/></label>
+    <label>Начало<input type="date" name="starts" defaultValue={today()} required/></label><label>Окончание<input type="date" name="ends"/></label>
+    <button>Создать отчёт</button></fieldset><Feedback {...a}/></form>
+}
+export function AccountForm({report,saved}:{report:string;saved:()=>void}) {
+  const a=useAction(), [card,setCard]=useState(false)
+  return <form onSubmit={e=>{e.preventDefault(); const f=new FormData(e.currentTarget); void a.run(async()=>{
+    if(value(f,'title').replace(/\D/g,'').length>4) throw new Error('Не указывайте номер карты в названии счёта')
+    const {error}=await supabase.from('ac_accounts').insert({report_id:report,title:value(f,'title'),kind:card?'card':'cash',country:value(f,'country')||null,last4:card?value(f,'last4'):null,currency:value(f,'currency')}); if(error) throw error; saved()
+  })}}><fieldset disabled={a.busy}><legend>Новый счёт</legend>
+    <label>Тип<select value={card?'card':'cash'} onChange={e=>setCard(e.target.value==='card')}><option value="cash">Наличные</option><option value="card">Карта</option></select></label>
+    <label>Название без номера карты<input name="title" required maxLength={100}/></label><label>Валюта<select name="currency">{currencies.map(c=><option key={c}>{c}</option>)}</select></label>
+    {card && <><label>Страна (необязательно)<input name="country"/></label><label>Последние 4 цифры<input name="last4" maxLength={4} pattern="[0-9]{4}" inputMode="numeric" required autoComplete="off"/></label></>}
+    <button>Добавить счёт</button></fieldset><Feedback {...a}/></form>
+}
+export function EntryForm({report,accounts,entry,saved,cancel}:{report:string;accounts:Account[];entry?:Entry;saved:()=>void;cancel:()=>void}) {
+  const a=useAction(), [kind,setKind]=useState<Kind>(entry?.kind??'issue'), [id,setId]=useState(entry?.account_id??accounts[0].id)
+  const [other,setOther]=useState(entry?.other_id??''), account=accounts.find(x=>x.id===id)!, target=accounts.find(x=>x.id===other && x.id!==id)
+  const moving=kind==='move', exchange=moving && target && target.currency!==account.currency
+  return <form onSubmit={e=>{e.preventDefault(); const f=new FormData(e.currentTarget); void a.run(async()=>{
+    if(moving && !target) throw new Error('Выберите другой счёт')
+    const amount=minor(value(f,'amount'),account.currency)
+    const destination=moving?target:null
+    const payload={kind,dated:value(f,'dated'),note:value(f,'note'),account_id:id,currency:account.currency,amount,
+      other_id:destination?.id??null,other_currency:destination?.currency??null,
+      received:destination?(destination.currency===account.currency?amount:minor(value(f,'received'),destination.currency)):null}
+    const query=entry?supabase.from('ac_entries').update(payload).eq('id',entry.id):supabase.from('ac_entries').insert({...payload,report_id:report})
+    const {error}=await query.select('id').single(); if(error) throw error; saved()
+  })}}><fieldset disabled={a.busy}><legend>{entry?'Исправить операцию':'Новая операция'}</legend>
+    <label>Вид<select value={kind} onChange={e=>setKind(e.target.value as Kind)}>{Object.entries(labels).map(([v,l])=><option value={v} key={v}>{l}</option>)}</select></label>
+    <label>Дата<input type="date" name="dated" required defaultValue={entry?.dated??today()}/></label>
+    <label>{['issue','refund'].includes(kind)?'Зачислить на':'Списать со счёта'}<select value={id} onChange={e=>setId(e.target.value)}>{accounts.map(x=><option key={x.id} value={x.id}>{accountName(x)}</option>)}</select></label>
+    <label>Сумма, {account.currency}<input name="amount" inputMode="decimal" required defaultValue={entry?decimal(entry.amount,entry.currency):''}/></label>
+    {moving && <label>На свой счёт<select value={target?.id??''} onChange={e=>setOther(e.target.value)} required><option value="">Выберите счёт</option>{accounts.filter(x=>x.id!==id).map(x=><option key={x.id} value={x.id}>{accountName(x)}</option>)}</select></label>}
+    {exchange && <label>Зачислено, {target.currency}<input name="received" inputMode="decimal" required defaultValue={entry?.received && entry.other_currency ? decimal(entry.received,entry.other_currency):''}/></label>}
+    <label>{kind==='external'?'Получатель / примечание':'Примечание'}<input name="note" defaultValue={entry?.note} required={kind==='external'}/></label>
+    <button>Сохранить</button><button type="button" onClick={cancel}>Отмена</button></fieldset><Feedback {...a}/></form>
+}

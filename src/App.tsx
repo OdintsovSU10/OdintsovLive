@@ -17,6 +17,7 @@ const VacationRatePage = lazy(() => import('./pages/VacationRatePage'))
 const RentPage = lazy(() => import('./pages/RentPage'))
 const RentMonthPage = lazy(() => import('./pages/RentMonthPage'))
 const ExpensesPage = lazy(() => import('./pages/expenses'))
+const AccountablePage = lazy(() => import('./pages/accountable'))
 const WeightPage = lazy(() => import('./pages/WeightPage'))
 const BodyParamsPage = lazy(() => import('./pages/BodyParamsPage'))
 const NotesPage = lazy(() => import('./pages/NotesPage'))
@@ -380,6 +381,7 @@ function App() {
               <Route path="/rent" element={<RentPage />} />
               <Route path="/rent/:year/:month" element={<RentMonthPage />} />
               <Route path="/expenses" element={<ExpensesPage />} />
+              <Route path="/accountable" element={<AccountablePage key={user.id} owner={user.id} />} />
               <Route path="/body/weight" element={<WeightPage />} />
               <Route path="/body/params" element={<BodyParamsPage />} />
               <Route path="/car" element={<CarPage />} />

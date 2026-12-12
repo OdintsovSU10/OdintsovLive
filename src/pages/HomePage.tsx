@@ -6,6 +6,7 @@ import { useMoscowDateTime } from '../hooks/useMoscowDateTime'
 import './HomePage.css'
 
 const pages = [
+  { path: '/accountable', Icon: Wallet, title: 'Подотчёт', desc: 'Выдачи, расходы и остатки по валютам' },
   { path: '/tender', Icon: Users, title: 'Тендерное управление', desc: 'Персонал и зарплаты' },
   { path: '/notes', Icon: StickyNote, title: 'Заметки', desc: 'Личные записи' },
   { path: '/calendar', Icon: Calendar, title: 'Календарь', desc: 'Учёт рабочих дней' },
