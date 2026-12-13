@@ -1,8 +1,8 @@
 import { useCallback, useState } from 'react'
 import { Briefcase, Paperclip } from 'lucide-react'
-import { ReportForm, AccountForm, EntryForm } from './Forms'
+import { ReportForm, AccountForm, EntryForm, CashForm } from './Forms'
 import Receipts from './Receipts'
-import { rows, removeEntry, useAction, useLoad } from './data'
+import { rows, removeEntry, removeReport, PageLock, usePageLock, useAction, useLoad } from './data'
 import { decimal, summarize } from './ledger.mjs'
 import { entryActions, type EntryAction } from './entry-options.mjs'
 import { labels, accountName, today, type Account, type Report, type Entry } from './types'
@@ -26,22 +26,21 @@ function Detail({report,owner}:{report:Report;owner:string}) {
   const visible=entries.filter(x=>x.dated.startsWith(month)).sort((a,b)=>b.dated.localeCompare(a.dated)||a.id.localeCompare(b.id))
   const close=()=>{setForm(null);refresh()}
   const cashAccounts=accounts.filter(x=>x.kind==='cash')
-  const buttons=(actions:EntryAction[])=><div className="ac-line">{actions.map(action=><button key={action} disabled={!!form || !accounts.length || (['cash','receipt'].includes(action) && !cashAccounts.length)} onClick={()=>setForm(action)}>{entryActions[action].title}</button>)}</div>
+  const buttons=(actions:EntryAction[])=><div className="ac-line">{actions.map(action=><button key={action} disabled={!!form || (!accounts.length && action!=='cash' && action!=='receipt')} onClick={()=>setForm(action)}>{entryActions[action].title}</button>)}</div>
   const newForm=(actions:EntryAction[])=>typeof form==='string' && actions.includes(form) && <EntryForm key={form} action={form} accounts={accounts} report={report.id}
-    initialDate={form==='cash'?report.starts:today()} saved={close} cancel={()=>setForm(null)}/>
+    initialDate={today()} saved={close} cancel={()=>setForm(null)}/>
   return <>
     <header><h2>{report.title}</h2><p>{report.purpose}</p><small>{report.starts} — {report.ends??'без даты окончания'}</small></header>
     <section><h2>Итоги отчёта</h2><div className="ac-grid">{([
       ['Полученные средства',totals.issued],['Расходы за вычетом возвратов',totals.spending],['Возвращено выдавшему',totals.returned],['Остатки',totals.remaining],
     ] as const).map(([title,values])=><div key={title}><h3>{title}</h3><Totals values={values}/></div>)}</div></section>
-    <section id="ac-accounts"><h2>Счета</h2>{!accounts.length && <p>Добавьте наличный счёт для каждой валюты на руках, затем свои карты.</p>}
+    <section id="ac-accounts"><h2>Счета</h2>{!accounts.length && <p>Счетов пока нет. Первый наличный счёт можно создать при вводе денег на руках.</p>}
       <ul>{accounts.map(x=><li key={x.id}>{accountName(x)} · {x.kind==='card'?'Карта':'Наличные'} {x.country} — <strong>{decimal(totals.balances[x.id]??0n,x.currency)} {x.currency}</strong></li>)}</ul>
       <button onClick={()=>showAccount(!addingAccount)}>{addingAccount?'Скрыть форму':'Добавить счёт'}</button>
       {addingAccount && <AccountForm report={report.id} saved={()=>{showAccount(false);refresh()}}/>}</section>
     <section><h2>Деньги на руках / поступления</h2>
       <p>Внесите наличные на дату начала учёта. Позже здесь можно добавить полученные суммы. Укажите фактическую дату остатка или получения для каждой валюты. Не добавляйте повторно деньги, уже записанные в журнале.</p>
-      {!cashAccounts.length && <p>Для записи денег на руках нужен наличный счёт. <a href="#ac-accounts" onClick={()=>showAccount(true)}>Создать счёт</a>, выбрав тип «Наличные».</p>}
-      {buttons(['cash','receipt'])}{newForm(['cash','receipt'])}
+      {buttons(['cash','receipt'])}{(form==='cash' || form==='receipt') && <CashForm key={form} action={form} report={report.id} accounts={cashAccounts} initialDate={form==='cash'?report.starts:today()} saved={close} cancel={()=>setForm(null)}/>}
     </section>
     <section><h2>Обмен и пополнение</h2><p>Обмен и пополнение своих счетов — перемещения, не расходы. Вводите сумму списания без отдельно учтённой комиссии; комиссию запишите отдельно в расходах.</p>
       {buttons(['exchange','topup','transfer'])}{newForm(['exchange','topup','transfer'])}
@@ -70,14 +69,23 @@ function Detail({report,owner}:{report:Report;owner:string}) {
     </section></>
 }
 export default function AccountablePage({owner}:{owner:string}) {
+  const lock=usePageLock()
+  return <PageLock.Provider value={lock}><div className="ac-page"><h1><Briefcase strokeWidth={1.5}/> Подотчёт</h1><fieldset className="ac-controls" disabled={lock.busy} aria-label="Управление отчётами"><ReportList owner={owner}/></fieldset></div></PageLock.Provider>
+}
+function ReportList({owner}:{owner:string}) {
   const load=useCallback(()=>rows<Report>('ac_reports',owner),[owner]), {data,error,refresh}=useLoad(load)
   const [id,select]=useState(''), [creating,show]=useState(false)
   const reports=data?.slice().sort((a,b)=>b.starts.localeCompare(a.starts)||a.title.localeCompare(b.title)), report=reports?.find(x=>x.id===id)??reports?.[0]
-  return <div className="ac-page"><h1><Briefcase strokeWidth={1.5}/> Подотчёт</h1>
+  const deletion=useAction()
+  return <>
     {!reports ? <Waiting error={error} retry={refresh}/> : <><section><h2>Мои отчёты</h2><div className="ac-line">
       {reports.length>0 && <label>Отчёт<select value={report?.id} onChange={e=>select(e.target.value)}>{reports.map(x=><option key={x.id} value={x.id}>{x.title} · {x.starts}</option>)}</select></label>}
-      {reports.length>0 && <button onClick={()=>show(!creating)}>{creating?'Скрыть форму':'Новый отчёт'}</button>}</div>
+      {reports.length>0 && <button onClick={()=>show(!creating)}>{creating?'Скрыть форму':'Новый отчёт'}</button>}
+      {report && <button onClick={()=>{const title=window.prompt(`Удалить отчёт «${report.title}»? Все его операции, счета и файлы будут удалены без возможности восстановления. Для подтверждения введите точное название отчёта:`)
+        if(title===null) return
+        void deletion.run(async()=>{if(title!==report.title) throw new Error('Название не совпало. Ничего не удалено.'); await removeReport(owner,report);select('');refresh()})}}>Удалить отчёт</button>}</div>
+      {deletion.busy && <p role="status">Удаляем файлы и отчёт…</p>}{deletion.error && <p role="alert">{deletion.error} <button onClick={refresh}>Обновить список</button></p>}
       {(creating || !reports.length) && <ReportForm saved={newId=>{select(newId);show(false);refresh()}}/>}</section>
       {report && <Detail key={report.id} report={report} owner={owner}/>}</>}
-  </div>
+  </>
 }

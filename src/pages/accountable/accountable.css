@@ -19,6 +19,7 @@
 .ac-page a { color:var(--text-primary); text-decoration-color:var(--accent); }
 .ac-page [role=alert] { display:block; border-inline-start:3px solid var(--accent); padding-inline-start:10px; }
 .ac-page .ac-form-help { flex-basis:100%; color:var(--text-secondary); }
+.ac-page fieldset.ac-controls { display:block; border:0; margin:0; padding:0; }
 .ac-page details { margin-top:16px; }
 .ac-page summary { cursor:pointer; color:var(--text-secondary); }
 @media(max-width:900px){.ac-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

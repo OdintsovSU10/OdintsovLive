@@ -36,6 +36,26 @@ export function AccountForm({report,saved}:{report:string;saved:()=>void}) {
     {card && <><Field label="Страна (необязательно)" name="country" maxLength={80}/><Field label="Последние 4 цифры" name="last4" maxLength={4} pattern="[0-9]{4}" inputMode="numeric" required autoComplete="off"/></>}
     <button>Добавить счёт</button></fieldset><Feedback {...a}/></form>
 }
+export function CashForm({report,accounts,action,initialDate,saved,cancel}:{report:string;accounts:Account[];action:'cash'|'receipt';initialDate:string;saved:()=>void;cancel:()=>void}) {
+  const a=useAction(), [entry]=useState(()=>crypto.randomUUID())
+  const [currency,setCurrency]=useState(accounts[0]?.currency??currencies[0])
+  const [choice,choose]=useState(accounts[0]?.id??'')
+  const available=accounts.filter(x=>x.currency===currency)
+  return <form onSubmit={e=>{e.preventDefault(); const f=new FormData(e.currentTarget); void a.run(async()=>{
+    const title=choice?null:value(f,'title')
+    if(title!==null && (!title || title.replace(/\D/g,'').length>4)) throw new Error('Проверьте название счёта: не указывайте номер карты')
+    const {data,error}=await supabase.rpc('ac_add_cash',{p_report:report,p_entry:entry,p_account:choice||null,p_title:title,
+      p_currency:currency,p_amount:minor(value(f,'amount'),currency),p_dated:value(f,'dated'),p_note:value(f,'note')})
+    if(error) throw error
+    if(data!==entry) throw new Error('Запись не подтверждена. Проверьте журнал')
+    saved()
+  })}}><fieldset disabled={a.busy}><legend>{entryActions[action].title}</legend>
+    <label>Валюта<select value={currency} onChange={e=>{const c=e.target.value;setCurrency(c);choose(accounts.find(x=>x.currency===c)?.id??'')}}>{currencies.map(c=><option key={c}>{c}</option>)}</select></label>
+    <label>Наличный счёт<select value={choice} onChange={e=>choose(e.target.value)}>{available.map(x=><option key={x.id} value={x.id}>{accountName(x)}</option>)}<option value="">Новый счёт</option></select></label>
+    {!choice && <><Field label="Название наличного счёта" name="title" initial="Наличные" required maxLength={100}/><small>Если в этой валюте есть наличный счёт с таким названием, сумма поступит на него.</small></>}
+    <Field label={`Сумма, ${currency}`} name="amount" inputMode="decimal" required/><Field label="Дата" name="dated" type="date" initial={initialDate} required/>
+    <Field label="Примечание" name="note"/><button>Сохранить</button><button type="button" onClick={cancel}>Отмена</button></fieldset><Feedback {...a}/></form>
+}
 export function EntryForm({report,accounts,entry,action='expense',initialDate,saved,cancel}:{report:string;accounts:Account[];entry?:Entry;action?:EntryAction;initialDate?:string;saved:()=>void;cancel:()=>void}) {
   const a=useAction(), options=entryActions[action], sources=sourceAccounts(accounts,action,entry?.account_id)
   const [kind,setKind]=useState<Kind>(entry?.kind??options.kinds[0]), [id,setId]=useState(entry?.account_id??sources[0]?.id??'')

@@ -1,6 +1,7 @@
 import { supabase } from '../../lib/supabase'
-import { useEffect, useRef, useState } from 'react'
-import { message } from './types'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { message, type Report } from './types'
+import { deleteReportFilesFirst } from './delete-report.mjs'
 
 export async function rows<T extends { id: string }>(table: string, owner: string, report?: string): Promise<T[]> {
   const all: T[] = []
@@ -24,12 +25,19 @@ export function useLoad<T>(load: () => Promise<T>) {
   }, [load,version])
   return { data,error,refresh: () => bump(n=>n+1) }
 }
+export function usePageLock() {
+  const held=useRef(false), [busy,setBusy]=useState(false)
+  return {busy, acquire:()=>{if(held.current) return false; held.current=true; setBusy(true); return true},
+    release:()=>{held.current=false; setBusy(false)}}
+}
+export const PageLock=createContext<ReturnType<typeof usePageLock>|null>(null)
 export function useAction() {
+  const page=useContext(PageLock)
   const lock = useRef(false), [busy,setBusy] = useState(false), [error,fail] = useState('')
   async function run(task: () => Promise<void>) {
-    if (lock.current) return
+    if (lock.current || (page && !page.acquire())) return
     lock.current=true; setBusy(true); fail('')
-    try { await task() } catch (e) { fail(message(e)) } finally { lock.current=false; setBusy(false) }
+    try { await task() } catch (e) { fail(message(e)) } finally { lock.current=false; setBusy(false); page?.release() }
   }
   return {busy,error,run}
 }
@@ -43,12 +51,27 @@ export async function files(prefix: string) {
     names.push(...data.map(x=>x.name))
   }
 }
-export async function removeEntry(owner: string, id: string) {
+async function removeFiles(owner: string, id: string) {
   const prefix=`${owner}/${id}`, names=await files(prefix)
   for (let i=0;i<names.length;i+=100) {
-    const {error}=await bucket.remove(names.slice(i,i+100).map(name=>`${prefix}/${name}`))
+    const paths=names.slice(i,i+100).map(name=>`${prefix}/${name}`)
+    const {data,error}=await bucket.remove(paths)
     if (error) throw error
+    const removed=new Set(data?.map(file=>file.name))
+    if (!paths.every(path=>removed.has(path))) throw new Error('Storage не подтвердил удаление всех файлов')
   }
-  const {error}=await supabase.from('ac_entries').delete().eq('id',id).select('id').single()
+}
+export async function removeEntry(owner: string, id: string) {
+  await removeFiles(owner,id)
+  const {error}=await supabase.from('ac_entries').delete().eq('owner',owner).eq('id',id).select('id').single()
   if (error) throw error
+}
+export async function removeReport(owner: string, report: Report) {
+  async function rpc(checkOnly:boolean) {
+    const {data,error}=await supabase.rpc('ac_delete_report',{p_report:report.id,p_title:report.title,p_check_only:checkOnly})
+    if(error) throw error
+    return data
+  }
+  await deleteReportFilesFirst(report.id,{check:()=>rpc(true),entries:()=>rows<{id:string}>('ac_entries',owner,report.id),
+    clear:id=>removeFiles(owner,id),finish:()=>rpc(false)})
 }
