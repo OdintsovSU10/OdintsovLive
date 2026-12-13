@@ -3,6 +3,7 @@ import { ClearableInput } from '../../components/ui/ClearableInput'
 import { supabase } from '../../lib/supabase'
 import { currencies, decimal, minor } from './ledger.mjs'
 import { useAction } from './data'
+import { entryActions, sourceAccounts, targetAccounts, type EntryAction } from './entry-options.mjs'
 import { accountName, labels, today, type Account, type Entry, type Kind } from './types'
 
 function Field({label,initial='',...props}:InputHTMLAttributes<HTMLInputElement> & {label:string;initial?:string}) {
@@ -35,11 +36,15 @@ export function AccountForm({report,saved}:{report:string;saved:()=>void}) {
     {card && <><Field label="Страна (необязательно)" name="country" maxLength={80}/><Field label="Последние 4 цифры" name="last4" maxLength={4} pattern="[0-9]{4}" inputMode="numeric" required autoComplete="off"/></>}
     <button>Добавить счёт</button></fieldset><Feedback {...a}/></form>
 }
-export function EntryForm({report,accounts,entry,saved,cancel}:{report:string;accounts:Account[];entry?:Entry;saved:()=>void;cancel:()=>void}) {
-  const a=useAction(), [kind,setKind]=useState<Kind>(entry?.kind??'issue'), [id,setId]=useState(entry?.account_id??accounts[0].id)
-  const [other,setOther]=useState(entry?.other_id??''), account=accounts.find(x=>x.id===id)!, target=accounts.find(x=>x.id===other && x.id!==id)
-  const moving=kind==='move', exchange=moving && target && target.currency!==account.currency
+export function EntryForm({report,accounts,entry,action='expense',initialDate,saved,cancel}:{report:string;accounts:Account[];entry?:Entry;action?:EntryAction;initialDate?:string;saved:()=>void;cancel:()=>void}) {
+  const a=useAction(), options=entryActions[action], sources=sourceAccounts(accounts,action,entry?.account_id)
+  const [kind,setKind]=useState<Kind>(entry?.kind??options.kinds[0]), [id,setId]=useState(entry?.account_id??sources[0]?.id??'')
+  const [other,setOther]=useState(entry?.other_id??''), account=sources.find(x=>x.id===id)
+  const targets=targetAccounts(accounts,action,id), target=targets.find(x=>x.id===other)
+  const moving=kind==='move', exchange=moving && target && target.currency!==account?.currency
+  if (!account) return <p role="alert">Нет подходящего счёта. Добавьте {['cash','receipt'].includes(action)?'наличный ':''}счёт в разделе «Счета». <button type="button" onClick={cancel}>Закрыть</button></p>
   return <form onSubmit={e=>{e.preventDefault(); const f=new FormData(e.currentTarget); void a.run(async()=>{
+    if (entry ? kind!==entry.kind : !options.kinds.includes(kind)) throw new Error('Недопустимый вид операции')
     if(moving && !target) throw new Error('Выберите другой счёт')
     const amount=minor(value(f,'amount'),account.currency)
     const destination=moving?target:null
@@ -48,12 +53,14 @@ export function EntryForm({report,accounts,entry,saved,cancel}:{report:string;ac
       received:destination?(destination.currency===account.currency?amount:minor(value(f,'received'),destination.currency)):null}
     const query=entry?supabase.from('ac_entries').update(payload).eq('id',entry.id):supabase.from('ac_entries').insert({...payload,report_id:report})
     const {error}=await query.select('id').single(); if(error) throw error; saved()
-  })}}><fieldset disabled={a.busy}><legend>{entry?'Исправить операцию':'Новая операция'}</legend>
-    <label>Вид<select value={kind} onChange={e=>setKind(e.target.value as Kind)}>{Object.entries(labels).map(([v,l])=><option value={v} key={v}>{l}</option>)}</select></label>
-    <Field label="Дата" type="date" name="dated" required initial={entry?.dated??today()}/>
-    <label>{['issue','refund'].includes(kind)?'Зачислить на':'Списать со счёта'}<select value={id} onChange={e=>setId(e.target.value)}>{accounts.map(x=><option key={x.id} value={x.id}>{accountName(x)}</option>)}</select></label>
+  })}}><fieldset disabled={a.busy}><legend>{entry?`Исправить: ${labels[entry.kind]}`:options.title}</legend>
+    {!entry && options.kinds.length>1 && <label>Вид расхода<select value={kind} onChange={e=>setKind(e.target.value as Kind)}>{options.kinds.map(v=><option value={v} key={v}>{labels[v]}</option>)}</select></label>}
+    {kind==='issue' && <p className="ac-form-help">Запишите уже имеющиеся или дополнительно полученные деньги один раз, на дату фактического остатка / получения. Это не новая выдача и не обмен. Старые зачисления на карту сохраняются как полученные средства.</p>}
+    <Field label="Дата" type="date" name="dated" required initial={entry?.dated??initialDate??today()}/>
+    <label>{['issue','refund'].includes(kind)?'Зачислить на':'Списать со счёта'}<select value={id} onChange={e=>{setId(e.target.value);setOther('')}}>{sources.map(x=><option key={x.id} value={x.id}>{accountName(x)}</option>)}</select></label>
     <Field label={`Сумма, ${account.currency}`} name="amount" inputMode="decimal" required initial={entry?decimal(entry.amount,entry.currency):''}/>
-    {moving && <label>На свой счёт<select value={target?.id??''} onChange={e=>setOther(e.target.value)} required><option value="">Выберите счёт</option>{accounts.filter(x=>x.id!==id).map(x=><option key={x.id} value={x.id}>{accountName(x)}</option>)}</select></label>}
+    {moving && <><label>{action==='topup'?'На свою карту':'На свой счёт'}<select value={target?.id??''} onChange={e=>setOther(e.target.value)} required><option value="">Выберите счёт</option>{targets.map(x=><option key={x.id} value={x.id}>{accountName(x)}</option>)}</select></label>
+      {!targets.length && <p className="ac-form-help">{action==='topup'?'Добавьте карту':action==='exchange'?'Добавьте счёт в другой валюте':'Добавьте другой счёт'} в разделе «Счета» или выберите другой счёт списания.</p>}</>}
     {exchange && <Field label={`Зачислено, ${target.currency}`} name="received" inputMode="decimal" required initial={entry?.received && entry.other_currency ? decimal(entry.received,entry.other_currency):''}/>}
     <Field label={kind==='external'?'Получатель / примечание':'Примечание'} name="note" initial={entry?.note} required={kind==='external'}/>
     <button>Сохранить</button><button type="button" onClick={cancel}>Отмена</button></fieldset><Feedback {...a}/></form>

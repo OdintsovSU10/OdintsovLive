@@ -37,3 +37,20 @@ test('journal totals remain exact beyond the safe integer range', () => {
   assert.equal(decimal(summarize(Array(12).fill(row('issue',amount))).issued.USD,'USD'),'119999999999999.88')
   assert.throws(()=>minor('1','XXX'))
 })
+test('all receipts count once regardless of date or account; month never filters balances', () => {
+  const journal = [
+    row('issue',10000),
+    row('issue',2500,{dated:'2026-02-05'}),
+    row('issue',3000,{account_id:'card',dated:'2026-02-06'}),
+    row('move',2000,{other_id:'card',other_currency:'USD',received:2000,dated:'2026-02-07'}),
+    row('payment',500,{account_id:'card',dated:'2026-02-08'}),
+  ]
+  const totals=summarize(journal,'2026-02')
+  assert.deepEqual(totals.issued,{USD:15500n})
+  assert.deepEqual(totals.remaining,{USD:15000n})
+  assert.deepEqual(totals.balances,{cash:10500n,card:4500n})
+  for (const month of ['', '2026-01', '2026-03']) {
+    const filtered=summarize(journal,month)
+    for (const key of ['issued','remaining','balances','spending','returned']) assert.deepEqual(filtered[key],totals[key])
+  }
+})
