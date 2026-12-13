@@ -14,7 +14,7 @@
 
 ## TL;DR
 
-1. Закоммитить и отправить предназначенные для релиза изменения в `origin`.
+1. После ревью взять чистый локальный checkout утверждённого SHA из актуального `origin/main` (§1.1).
 2. Собрать и залить SPA командой с явным production URL (см. §1.2).
 3. Убедиться, что в бандле нет старого `odintsovlive.fvds.ru`.
 4. Проверить: `curl -I https://live.meridianai.ru` → `200`, залогиниться в браузере.
@@ -52,7 +52,29 @@
 Перед стартом убедись, что SSH alias `selectel` настроен:
 `ssh selectel 'echo ok'` должен вернуть `ok`.
 
-### 1.1 Сборка (локально, в оригинальном проекте SPA)
+### 1.1 Проверка источника и сборка (на локальном Mac, в отдельном checkout SPA)
+
+12 декабря была выложена старая локальная ветка. Статика восстановлена из бэкапа 4 декабря; БД не откатывали (см. [Подотчёт](supabase/ACCOUNTABLE.md)). Совпадение URL, успешный build и HTTP 200 не проверяют версию сайта.
+
+Перед релизом и повторно непосредственно перед §1.2 выполните блок целиком. `RELEASE_SHA` — **полный SHA, утверждённый после ревью и тестов**, а не значение, вычисленное из рабочего HEAD. Новый HEAD на GitHub требует нового ревью; не исправляйте несовпадение через pull/reset в общей папке.
+
+```bash
+(
+  set -eu
+  : "${RELEASE_SHA:?Укажите утверждённый SHA}"
+  case "$(git remote get-url origin)" in
+    https://github.com/OdintsovSU10/OdintsovLive|https://github.com/OdintsovSU10/OdintsovLive.git|git@github.com:OdintsovSU10/OdintsovLive.git) ;;
+    *) echo 'Не тот origin' >&2; exit 1 ;;
+  esac
+  remote=$(git ls-remote --exit-code origin refs/heads/main)
+  test "${remote%%[[:space:]]*}" = "$RELEASE_SHA"
+  test "$(git rev-parse HEAD)" = "$RELEASE_SHA"
+  test -z "$(git status --porcelain --untracked-files=all)"
+  printf 'Проверен release SHA: %s\n' "$RELEASE_SHA"
+)
+```
+
+Если блок не вывел подтверждение SHA — остановиться. Сохраните SHA и имя резервной копии в записи релиза. Брать production-настройки из проверенного окружения сборки; не переносить старый `dist` или рабочее дерево с другой машины.
 
 ```bash
 VITE_SUPABASE_URL=https://live.meridianai.ru npm run build  # → dist/

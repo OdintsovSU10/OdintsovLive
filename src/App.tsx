@@ -16,6 +16,7 @@ const SalaryMonthRedirect = lazy(() => import('./pages/salary/SalaryMonthRedirec
 const RentPage = lazy(() => import('./pages/RentPage'))
 const RentMonthPage = lazy(() => import('./pages/RentMonthPage'))
 const ExpensesPage = lazy(() => import('./pages/expenses'))
+const AccountablePage = lazy(() => import('./pages/accountable'))
 const TodoPage = lazy(() => import('./pages/TodoPage'))
 const BodyPage = lazy(() => import('./pages/body/BodyPage'))
 const CarPage = lazy(() => import('./pages/car'))
@@ -392,6 +393,7 @@ function App() {
               <Route path="/rent" element={<RentPage />} />
               <Route path="/rent/:year/:month" element={<RentMonthPage />} />
               <Route path="/expenses" element={<ExpensesPage />} />
+              <Route path="/accountable" element={<AccountablePage key={user.id} owner={user.id} />} />
               <Route path="/crypto" element={<CryptoPage />} />
               <Route path="/bitcoin" element={<Navigate to="/crypto?coin=bitcoin" replace />} />
               <Route path="/todo" element={<TodoPage />} />

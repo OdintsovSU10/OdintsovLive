@@ -1,0 +1,23 @@
+.ac-page { max-width:1100px; margin:auto; padding:24px; color:var(--text-primary); overflow-wrap:anywhere; }
+.ac-page header,.ac-page section { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:20px; margin:16px 0; }
+.ac-page h1,.ac-page h2 { font-family:var(--font-headline); margin:0 0 12px; }
+.ac-page h3 { font-size:1rem; margin:8px 0; }
+.ac-page p,.ac-page ul { margin:8px 0 12px; }
+.ac-page ul { padding-inline-start:20px; }
+.ac-page small,.ac-page label { color:var(--text-secondary); }
+.ac-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+.ac-grid>div { background:var(--bg-primary); padding:12px; border-radius:8px; }
+.ac-page article { padding:16px 0; border-top:1px solid var(--border); margin-top:12px; }
+.ac-page fieldset,.ac-line { display:flex; flex-wrap:wrap; align-items:end; gap:10px; }
+.ac-page fieldset { border:1px solid var(--border); border-radius:8px; padding:12px; margin:12px 0; min-width:0; }
+.ac-page label { display:inline-grid; gap:4px; max-width:100%; min-width:0; font-size:.9rem; }
+.ac-page button:not(.ui-clearable-btn),.ac-page input,.ac-page select { background:var(--bg-secondary); color:var(--text-primary); border:1px solid var(--border); border-radius:8px; padding:8px 10px; font:inherit; max-width:100%; min-width:0; }
+.ac-page input.ui-clearable-input { padding-right:44px; }
+.ac-page button { cursor:pointer; }
+.ac-page button:hover,.ac-page button:focus-visible { border-color:var(--accent); }
+.ac-page button:disabled { opacity:.6; cursor:default; }
+.ac-page a { color:var(--text-primary); text-decoration-color:var(--accent); }
+.ac-page [role=alert] { display:block; border-inline-start:3px solid var(--accent); padding-inline-start:10px; }
+@media(max-width:900px){.ac-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:768px){.ac-page{padding:12px}.ac-page section,.ac-page header{padding:14px}}
+@media(max-width:430px){.ac-grid{grid-template-columns:1fr}.ac-page{padding:12px 2px}.ac-page fieldset label{width:100%}}
