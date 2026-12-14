@@ -3,7 +3,7 @@ import { X } from 'lucide-react'
 import { PageLock } from './data'
 
 /** Native modal keeps focus and background interaction inside the active form. */
-export default function Dialog({title,close,children}:{title:string;close:()=>void;children:ReactNode}) {
+export default function Dialog({title,close,children,variant}:{title:string;close:()=>void;children:ReactNode;variant?:'sheet'}) {
   const ref=useRef<HTMLDialogElement>(null), titleId=useId(), page=useContext(PageLock)
   const busy=!!page?.busy
   useEffect(()=>{
@@ -17,7 +17,7 @@ export default function Dialog({title,close,children}:{title:string;close:()=>vo
       if(previous?.isConnected) previous.focus()
     }
   },[])
-  return <dialog ref={ref} className="ac-dialog" aria-labelledby={titleId} aria-busy={busy}
+  return <dialog ref={ref} className={`ac-dialog${variant === 'sheet' ? ' ac-sheet' : ''}`} aria-labelledby={titleId} aria-busy={busy}
     onCancel={e=>{e.preventDefault();if(!busy) close()}}
     onClick={e=>{
       if(e.target!==e.currentTarget || busy) return

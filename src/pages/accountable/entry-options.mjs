@@ -1,8 +1,8 @@
 export const entryActions = {
-  cash: { title: 'Деньги на руках', kinds: ['issue'] },
-  receipt: { title: 'Добавить полученные наличные', kinds: ['issue'] },
-  exchange: { title: 'Обмен валюты', kinds: ['move'] },
-  topup: { title: 'Пополнить свою карту', kinds: ['move'] },
+  cash: { title: 'Внести наличные', kinds: ['issue'] },
+  receipt: { title: 'Получить деньги', kinds: ['issue'] },
+  exchange: { title: 'Обмен', kinds: ['move'] },
+  topup: { title: 'На карту', kinds: ['move'] },
   transfer: { title: 'Между своими счетами', kinds: ['move'] },
   expense: { title: 'Расход', kinds: ['payment', 'external', 'fee'] },
   refund: { title: 'Возврат покупки', kinds: ['refund'] },
