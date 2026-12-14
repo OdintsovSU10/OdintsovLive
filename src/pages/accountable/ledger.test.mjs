@@ -1,8 +1,42 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { summarize, minor, decimal } from './ledger.mjs'
+import { summarize, minor, decimal, formatMoney } from './ledger.mjs'
 
 const row = (kind, amount, extra={}) => ({kind,amount,account_id:'cash',currency:'USD',dated:'2026-01-31',...extra})
+test('display groups money with non-breaking spaces and preserves signs and currency precision', () => {
+  for (const [amount, currency, expected] of [
+    [150000n, 'USD', '1\u00a0500.00'],
+    [-245000n, 'USD', '-2\u00a0450.00'],
+    [1700000n, 'THB', '17\u00a0000.00'],
+    [17000n, 'JPY', '17\u00a0000'],
+    [-17000n, 'JPY', '-17\u00a0000'],
+    [1234567n, 'KWD', '1\u00a0234.567'],
+    [-1234567n, 'BHD', '-1\u00a0234.567'],
+    [1n, 'OMR', '0.001'],
+    [-1n, 'USD', '-0.01'],
+    [99900n, 'USD', '999.00'],
+    [0n, 'USD', '0.00'],
+    [0n, 'JPY', '0'],
+    [0n, 'KWD', '0.000'],
+    [999999999999999n, 'USD', '9\u00a0999\u00a0999\u00a0999\u00a0999.99'],
+    [123456789012345n, 'JPY', '123\u00a0456\u00a0789\u00a0012\u00a0345'],
+    [12345678901234567n, 'USD', '123\u00a0456\u00a0789\u00a0012\u00a0345.67'],
+    [-123456789012345678n, 'KWD', '-123\u00a0456\u00a0789\u00a0012\u00a0345.678'],
+  ]) assert.equal(formatMoney(amount, currency), expected)
+  assert.throws(() => formatMoney(1n, 'XXX'))
+})
+test('edit values remain ungrouped and round-trip through the minor parser', () => {
+  for (const [amount, currency, expected] of [
+    [150000, 'USD', '1500.00'],
+    [17000, 'JPY', '17000'],
+    [1234567, 'KWD', '1234.567'],
+    [999999999999999, 'USD', '9999999999999.99'],
+  ]) {
+    assert.equal(decimal(amount, currency), expected)
+    assert.equal(minor(decimal(amount, currency), currency), amount)
+    assert.throws(() => minor(formatMoney(amount, currency), currency))
+  }
+})
 test('exchange is atomic, fees counted once, refunds reduce spending on refund date', () => {
   const card = { account_id:'card',currency:'JPY',dated:'2026-02-01' }
   const journal = [row('issue',10000),row('move',5000,{other_id:'card',other_currency:'JPY',received:7400}), row('fee',100),row('payment',2000,card),row('external',500,card),row('refund',200,card),row('return',1000)]

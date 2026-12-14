@@ -4,7 +4,7 @@ import { ReportForm, AccountForm, EntryForm, CashForm } from './Forms'
 import Dialog from './Dialog'
 import Journal, { Totals } from './Journal'
 import { rows, removeReport, PageLock, usePageLock, useAction, useLoad } from './data'
-import { decimal, summarize } from './ledger.mjs'
+import { formatMoney, summarize } from './ledger.mjs'
 import { entryActions, type EntryAction } from './entry-options.mjs'
 import { labels, today, type Account, type Report, type Entry } from './types'
 import './accountable.css'
@@ -25,7 +25,7 @@ function Detail({report,owner}:{report:Report;owner:string}) {
   return <>
     <header className="ac-report-heading"><div><h2>{report.title}</h2>{report.purpose && <p>{report.purpose}</p>}<small>{report.starts} — {report.ends??'без даты окончания'}</small></div><span className="ac-report-tag">Суммы по валютам</span></header>
     {empty && <section className="ac-empty"><Wallet size={36} strokeWidth={1.5}/><h2>Сколько денег на руках?</h2><p>Внесите подотчётные наличные по валютам на дату начала учёта. Наличный счёт создастся автоматически — никаких предварительных настроек.</p><button className="ac-primary" onClick={()=>setForm('cash')}><Plus size={20} strokeWidth={1.5}/>Внести наличные</button><small>Запишите деньги один раз. Обмен и расходы добавите следующим шагом.</small></section>}
-    {accounts.length>0 && <section className="ac-overview" aria-label="Остатки по счетам"><div className="ac-section-head"><h3>Сейчас на счетах</h3><small>За весь отчёт</small></div><div className="ac-balances">{accounts.map(x=><article className={`ac-balance ac-balance-${x.kind}`} key={x.id}><div className="ac-balance-title">{x.kind==='card'?<CreditCard size={18} strokeWidth={1.5}/>:<Wallet size={18} strokeWidth={1.5}/>}<span>{x.title}</span></div><strong>{decimal(totals.balances[x.id]??0n,x.currency)} <span>{x.currency}</span></strong><small>{x.kind==='card'?`Карта •••• ${x.last4??'—'}`:'Наличные'}{x.country && ` · ${x.country}`}</small></article>)}</div></section>}
+    {accounts.length>0 && <section className="ac-overview" aria-label="Остатки по счетам"><div className="ac-section-head"><h3>Сейчас на счетах</h3><small>За весь отчёт</small></div><div className="ac-balances">{accounts.map(x=><article className={`ac-balance ac-balance-${x.kind}`} key={x.id}><div className="ac-balance-title">{x.kind==='card'?<CreditCard size={18} strokeWidth={1.5}/>:<Wallet size={18} strokeWidth={1.5}/>}<span>{x.title}</span></div><strong>{formatMoney(totals.balances[x.id]??0n,x.currency)} <span>{x.currency}</span></strong><small>{x.kind==='card'?`Карта •••• ${x.last4??'—'}`:'Наличные'}{x.country && ` · ${x.country}`}</small></article>)}</div></section>}
     {accounts.length>0 && <nav className="ac-quick" aria-label="Новая операция">
       <button onClick={()=>setForm('exchange')}><ArrowDownUp size={21} strokeWidth={1.5}/>Обмен</button>
       <button onClick={()=>setForm('topup')}><CreditCard size={21} strokeWidth={1.5}/>На карту</button>

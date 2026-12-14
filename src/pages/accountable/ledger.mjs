@@ -18,6 +18,11 @@ export function decimal(amount, currency) {
   const s = String(value < 0n ? -value : value).padStart(n+1,'0')
   return (value < 0n ? '-' : '') + (n ? s.slice(0,-n) + '.' + s.slice(-n) : s)
 }
+export function formatMoney(amount, currency) {
+  const [whole, fraction] = decimal(amount, currency).split('.')
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0')
+  return grouped + (fraction === undefined ? '' : '.' + fraction)
+}
 export function summarize(entries, month = '') {
   const balances = {}, remaining = {}, issued = {}, spending = {}, monthly = {}, returned = {}
   const add = (map, key, delta) => { map[key] = (map[key] ?? 0n) + delta }
