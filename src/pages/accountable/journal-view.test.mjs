@@ -27,6 +27,8 @@ test('days are newest first; daily totals are net spending in separate currencie
   assert.deepEqual(Object.fromEntries(Object.entries(days[1].totals).map(([k, v]) => [k, String(v)])), { USD: '2000' })
   assert.equal(days[0].rows.length, 4)
   assert.equal(days[1].rows.length, 3)
+  assert.deepEqual(days[0].rows.map(r => r.id), ['g', 'f', 'e', 'd'])
+  assert.deepEqual(days[1].rows.map(r => r.id), ['c', 'b', 'a'])
 })
 
 test('empty journal has no day groups', () => {

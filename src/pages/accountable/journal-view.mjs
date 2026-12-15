@@ -21,6 +21,6 @@ export function groupByDay(entries, today = '') {
     date,
     label: dayLabel(date, today),
     totals: summarize(rows, '').monthly,
-    rows: rows.slice().sort((a, b) => a.id.localeCompare(b.id)),
+    rows: rows.slice().sort((a, b) => b.dated.localeCompare(a.dated) || b.id.localeCompare(a.id)),
   }))
 }
