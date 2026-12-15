@@ -27,8 +27,8 @@ test('days are newest first; daily totals are net spending in separate currencie
   assert.deepEqual(Object.fromEntries(Object.entries(days[1].totals).map(([k, v]) => [k, String(v)])), { USD: '2000' })
   assert.equal(days[0].rows.length, 4)
   assert.equal(days[1].rows.length, 3)
-  assert.deepEqual(days[0].rows.map(r => r.id), ['g', 'f', 'e', 'd'])
-  assert.deepEqual(days[1].rows.map(r => r.id), ['c', 'b', 'a'])
+  assert.deepEqual(days[0].rows.map(r => r.id), ['d', 'e', 'f', 'g'])
+  assert.deepEqual(days[1].rows.map(r => r.id), ['a', 'b', 'c'])
 })
 
 test('recently added entries come first, even if their operation date is older', () => {
@@ -40,6 +40,15 @@ test('recently added entries come first, even if their operation date is older',
   const days = groupByDay(entries, '2026-12-15')
   assert.deepEqual(days.map(d => [d.date, d.label]), [['2026-12-14', 'Вчера'], ['2026-12-21', '21 декабря']])
   assert.deepEqual(days[0].rows.map(r => r.id), ['fee', 'exchange'])
+})
+
+test('entries added at the same moment keep a stable order', () => {
+  const entries = [
+    row('move', '2026-12-14', 'move', 34755000, 'RUB', { created_at: '2026-12-15T11:08:14Z', other_id: 'usd', other_currency: 'USD', received: 420000 }),
+    row('fee', '2026-12-14', 'fee', 744000, 'RUB', { created_at: '2026-12-15T11:08:14Z' }),
+  ]
+  const days = groupByDay(entries, '2026-12-15')
+  assert.deepEqual(days[0].rows.map(r => r.id), ['fee', 'move'])
 })
 
 test('empty journal has no day groups', () => {
