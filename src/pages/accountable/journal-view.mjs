@@ -1,0 +1,26 @@
+import { summarize } from './ledger.mjs'
+
+export function dayLabel(date, today) {
+  if (date === today) return 'Сегодня'
+  const yesterday = new Date(`${today}T12:00:00`)
+  yesterday.setDate(yesterday.getDate() - 1)
+  const y = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, '0')}-${String(yesterday.getDate()).padStart(2, '0')}`
+  if (date === y) return 'Вчера'
+  const d = new Date(`${date}T12:00:00`)
+  const month = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'long' }).format(d)
+  return d.getFullYear() === new Date(`${today}T12:00:00`).getFullYear() ? month : `${month} ${d.getFullYear()}`
+}
+
+export function groupByDay(entries, today = '') {
+  const map = new Map()
+  for (const entry of entries) {
+    if (!map.has(entry.dated)) map.set(entry.dated, [])
+    map.get(entry.dated).push(entry)
+  }
+  return [...map].sort(([a], [b]) => b.localeCompare(a)).map(([date, rows]) => ({
+    date,
+    label: dayLabel(date, today),
+    totals: summarize(rows, '').monthly,
+    rows: rows.slice().sort((a, b) => a.id.localeCompare(b.id)),
+  }))
+}

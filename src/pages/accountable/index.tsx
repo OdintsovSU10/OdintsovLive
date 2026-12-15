@@ -84,7 +84,7 @@ function Workspace({ owner }: { owner: string }) {
           </article>)}</div>
         </section>}
         {empty && <section className="ac-empty ac-empty-compact"><Wallet size={32} strokeWidth={1.5} /><h2>Сколько денег на руках?</h2><p>Внесите наличные по валютам — счёт создастся автоматически.</p></section>}
-        <Journal entries={entries} accounts={accounts} owner={owner} edit={setForm} refresh={detail.refresh} />
+        <Journal entries={entries} accounts={accounts} owner={owner} report={report.id} refresh={detail.refresh} />
       </>}
     </fieldset>
 
