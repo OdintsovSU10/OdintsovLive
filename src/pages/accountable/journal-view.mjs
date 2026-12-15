@@ -22,8 +22,12 @@ export function groupByDay(entries, today = '') {
     if (!map.has(entry.dated)) map.set(entry.dated, [])
     map.get(entry.dated).push(entry)
   }
-  const newest = rows => Math.max(...rows.map(stamp))
-  return [...map].sort(([a, ra], [b, rb]) => newest(rb) - newest(ra) || b.localeCompare(a) || a.localeCompare(b)).map(([date, rows]) => ({
+  const latest = rows => rows.reduce((best, x) =>
+    stamp(x) > stamp(best) || (stamp(x) === stamp(best) && x.id > best.id) ? x : best)
+  return [...map].sort(([a, ra], [b, rb]) => {
+    const x = latest(ra), y = latest(rb)
+    return stamp(y) - stamp(x) || y.id.localeCompare(x.id) || b.localeCompare(a) || a.localeCompare(b)
+  }).map(([date, rows]) => ({
     date,
     label: dayLabel(date, today),
     totals: summarize(rows, '').monthly,

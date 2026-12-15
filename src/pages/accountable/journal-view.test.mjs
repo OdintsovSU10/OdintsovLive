@@ -51,6 +51,17 @@ test('entries added at the same moment keep a stable order', () => {
   assert.deepEqual(days[0].rows.map(r => r.id), ['fee', 'move'])
 })
 
+test('entries added at the same moment keep the legacy day order', () => {
+  const entries = [
+    row('14f73161', '2026-12-21', 'issue', 76450000, 'RUB', { created_at: '2026-12-15T11:08:14.025Z' }),
+    row('3901f5a1', '2026-12-14', 'fee', 744000, 'RUB', { created_at: '2026-12-15T11:08:14.025Z' }),
+    row('a9f83a37', '2026-12-14', 'move', 34755000, 'RUB', { created_at: '2026-12-15T11:08:14.025Z', other_id: 'usd', other_currency: 'USD', received: 420000 }),
+  ]
+  const days = groupByDay(entries, '2026-12-15')
+  assert.deepEqual(days.map(d => d.date), ['2026-12-14', '2026-12-21'])
+  assert.deepEqual(days[0].rows.map(r => r.id), ['3901f5a1', 'a9f83a37'])
+})
+
 test('empty journal has no day groups', () => {
   assert.deepEqual(groupByDay([], '2026-12-15'), [])
 })
