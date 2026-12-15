@@ -42,14 +42,18 @@ export function useAction() {
   return {busy,error,run}
 }
 export const bucket = supabase.storage.from('ac-receipts')
-export async function files(prefix: string) {
-  const names: string[] = []
+export interface ReceiptFile { name: string; created_at: string | null; size: number | null }
+export async function listFiles(prefix: string): Promise<ReceiptFile[]> {
+  const all: ReceiptFile[] = []
   for (;;) {
-    const { data,error } = await bucket.list(prefix,{limit:100,offset:names.length,sortBy:{column:'name',order:'asc'}})
+    const { data,error } = await bucket.list(prefix,{limit:100,offset:all.length,sortBy:{column:'name',order:'asc'}})
     if (error) throw error
-    if (!data.length) return names
-    names.push(...data.map(x=>x.name))
+    if (!data.length) return all
+    all.push(...data.map(x=>({name:x.name,created_at:x.created_at??null,size:x.metadata?.size??null})))
   }
+}
+export async function files(prefix: string) {
+  return (await listFiles(prefix)).map(x=>x.name)
 }
 async function removeFiles(owner: string, id: string) {
   const prefix=`${owner}/${id}`, names=await files(prefix)

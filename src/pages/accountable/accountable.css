@@ -79,27 +79,29 @@
 .ac-detail-hero>strong { font-size:32px; font-weight:600; font-variant-numeric:tabular-nums; }
 .ac-detail-hero>span { font-size:18px; color:var(--text-secondary); font-variant-numeric:tabular-nums; }
 .ac-detail-hero>small { margin-top:4px; }
-.ac-detail-info { margin:16px 0; display:grid; gap:12px; }
-.ac-detail-info>div { display:grid; grid-template-columns:100px minmax(0,1fr); gap:12px; align-items:start; }
+.ac-detail-info { margin:16px 0 20px; display:grid; gap:12px; }
+.ac-detail-info>div { display:grid; grid-template-columns:88px minmax(0,1fr); gap:12px; align-items:start; }
 .ac-detail-info dt { color:var(--text-secondary); font-size:12px; }
 .ac-detail-info dd { margin:0; font-size:14px; overflow-wrap:anywhere; }
-.ac-detail-actions { margin:18px 0 10px; }
+.ac-detail-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:18px 0 10px; }
 .ac-detail-id { display:block; font-size:11px; }
-.ac-receipts { border:1px solid var(--border); border-radius:12px; padding:14px; margin-top:18px; }
+.ac-receipts { margin:18px 0 0; border-top:1px solid var(--border); padding-top:16px; }
 .ac-receipts h3 { margin-bottom:10px; }
 .ac-receipts>small { display:block; margin:8px 0 0; }
-.ac-upload { display:flex; align-items:center; justify-content:center; gap:8px; min-height:48px; width:100%; border:1px dashed var(--accent); border-radius:10px; cursor:pointer; font-size:14px; font-weight:500; color:var(--text-primary); }
+.ac-page .ac-upload { display:flex; align-items:center; justify-content:center; gap:8px; min-height:48px; width:100%; border:1px dashed var(--accent); border-radius:10px; cursor:pointer; font-size:14px; font-weight:500; color:var(--text-primary); text-align:center; }
 .ac-upload:hover { background:var(--bg-primary); }
 .ac-upload input { position:absolute; width:1px; height:1px; opacity:0; }
 .ac-receipt-list { list-style:none; margin:12px 0 0; padding:0; display:grid; gap:8px; }
-.ac-receipt-list li { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
-.ac-receipt-open { flex:1; justify-content:flex-start; min-height:44px; font-size:13px; }
+.ac-receipt-row { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.ac-receipt-open { flex:1; justify-content:flex-start; min-height:56px; font-size:13px; }
+.ac-receipt-text { display:grid; gap:3px; min-width:0; text-align:left; }
+.ac-receipt-text strong { font-weight:500; }
+.ac-receipt-text small { font-size:11px; color:var(--text-secondary); }
 .ac-receipt-confirm { display:flex; flex-wrap:wrap; align-items:center; gap:8px; width:100%; padding:8px; background:var(--bg-primary); border-radius:8px; font-size:12px; }
-.ac-preview { margin-top:14px; border:1px solid var(--border); border-radius:10px; padding:12px; display:grid; gap:10px; }
-.ac-preview-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-.ac-preview img { display:block; width:100%; max-height:60dvh; object-fit:contain; border-radius:8px; background:var(--bg-primary); }
-.ac-page .ac-preview object { width:100%; height:60dvh; border:0; border-radius:8px; }
-.ac-preview-head .ac-icon { width:44px; height:44px; padding:10px; }
+.ac-op-rate { color:var(--text-secondary); font-size:11px; }
+.ac-preview-modal { display:grid; gap:12px; }
+.ac-preview-modal img { display:block; width:100%; max-height:65dvh; object-fit:contain; border-radius:8px; background:var(--bg-primary); }
+.ac-page .ac-preview-modal object { width:100%; height:65dvh; border:0; border-radius:8px; }
 .ac-journal-empty p { font-size:13px; color:var(--text-secondary); margin-bottom:0; }
 .ac-add { width:auto; min-height:52px; padding:14px 22px; font-weight:600; background:var(--accent); border-color:var(--accent); color:#1a1a1a; margin-bottom:20px; }
 .ac-add:hover { background:var(--accent-hover); }
@@ -138,7 +140,6 @@
   .ac-operation { padding:12px 16px; gap:10px; }
   .ac-op-icon { flex-basis:44px; width:44px; height:44px; }
   .ac-op-main strong,.ac-op-amount strong { font-size:15px; }
-  .ac-detail-info>div { grid-template-columns:88px minmax(0,1fr); }
   .ac-empty { padding:28px 18px; }
   .ac-empty h2 { font-size:27px; }
   .ac-add { position:fixed; z-index:5; left:16px; right:16px; bottom:calc(16px + env(safe-area-inset-bottom)); width:auto; margin:0; min-height:54px; box-shadow:0 8px 30px #0003; }

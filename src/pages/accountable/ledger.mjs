@@ -23,6 +23,18 @@ export function formatMoney(amount, currency) {
   const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0')
   return grouped + (fraction === undefined ? '' : '.' + fraction)
 }
+export function exchangeRate(entry) {
+  if (!entry || entry.kind !== 'move' || !entry.other_currency || entry.received == null || entry.currency === entry.other_currency) return null
+  const from = digits(entry.currency), to = digits(entry.other_currency)
+  const denominator = BigInt(entry.received) * 10n ** BigInt(from)
+  if (denominator === 0n) return null
+  const scaled = (BigInt(entry.amount) * 10n ** BigInt(to) * 10000n + denominator / 2n) / denominator
+  const whole = String(scaled / 10000n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0')
+  let fraction = String(scaled % 10000n).padStart(4, '0').replace(/0+$/, '')
+  if (fraction.length < 2) fraction = fraction.padEnd(2, '0')
+  const text = `${whole}.${fraction}`
+  return { short: `${text} ${entry.currency}/${entry.other_currency}`, long: `1 ${entry.other_currency} = ${text} ${entry.currency}` }
+}
 export function summarize(entries, month = '') {
   const balances = {}, remaining = {}, issued = {}, spending = {}, monthly = {}, returned = {}
   const add = (map, key, delta) => { map[key] = (map[key] ?? 0n) + delta }

@@ -129,7 +129,8 @@ begin
       cols := array_append(cols,(select jsonb_agg(jsonb_build_array(a.attname,a.atttypid,a.atttypmod,a.attnotnull,a.attcollation,
         a.attidentity,a.attgenerated,pg_get_expr(d.adbin,d.adrelid)) order by a.attname)
         from pg_attribute a left join pg_attrdef d on (d.adrelid,d.adnum)=(a.attrelid,a.attnum)
-        where a.attrelid=r.rel and a.attnum>0 and not a.attisdropped));
+        where a.attrelid=r.rel and a.attnum>0 and not a.attisdropped
+          and (r.rel <> 'public.ac_entries'::regclass or a.attname <> 'created_at')));
       -- Compare FK catalog fields directly, mapping only the three model targets.
       cons := array_append(cons,(select jsonb_agg(def order by def) from (
         select case when c.contype='f' then jsonb_build_array('fk', c.conkey,

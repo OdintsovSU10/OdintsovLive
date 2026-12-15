@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { summarize, minor, decimal, formatMoney } from './ledger.mjs'
+import { summarize, minor, decimal, formatMoney, exchangeRate } from './ledger.mjs'
 
 const row = (kind, amount, extra={}) => ({kind,amount,account_id:'cash',currency:'USD',dated:'2026-01-31',...extra})
 test('display groups money with non-breaking spaces and preserves signs and currency precision', () => {
@@ -24,6 +24,13 @@ test('display groups money with non-breaking spaces and preserves signs and curr
     [-123456789012345678n, 'KWD', '-123\u00a0456\u00a0789\u00a0012\u00a0345.678'],
   ]) assert.equal(formatMoney(amount, currency), expected)
   assert.throws(() => formatMoney(1n, 'XXX'))
+})
+test('exchange rate is derived from both actual sums, with currency precision', () => {
+  assert.equal(exchangeRate({ kind: 'move', currency: 'RUB', other_currency: 'USD', amount: 35499900, received: 420000 })?.long, '1 USD = 84.5236 RUB')
+  assert.equal(exchangeRate({ kind: 'move', currency: 'USD', other_currency: 'JPY', amount: 5000, received: 7400 })?.short, '0.0068 USD/JPY')
+  assert.equal(exchangeRate({ kind: 'move', currency: 'USD', other_currency: 'USD', amount: 5000, received: 5000 }), null)
+  assert.equal(exchangeRate({ kind: 'payment', currency: 'USD', other_currency: 'JPY', amount: 5000, received: 7400 }), null)
+  assert.equal(exchangeRate({ kind: 'move', currency: 'USD', other_currency: 'JPY', amount: 5000, received: 0 }), null)
 })
 test('edit values remain ungrouped and round-trip through the minor parser', () => {
   for (const [amount, currency, expected] of [

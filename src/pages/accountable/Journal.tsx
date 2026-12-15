@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ArrowDownUp, Coins, CreditCard, Receipt, RotateCcw, Send, Wallet, type LucideIcon } from 'lucide-react'
 import EntryDetail from './EntryDetail'
-import { formatMoney, summarize } from './ledger.mjs'
+import { exchangeRate, formatMoney, summarize } from './ledger.mjs'
 import { groupByDay } from './journal-view.mjs'
 import { accountName, labels, today, type Account, type Entry } from './types'
 
@@ -40,12 +40,15 @@ export default function Journal({ entries, accounts, owner, report, refresh }: {
       {day.rows.map(x => {
         const { Icon, tone } = icons[x.kind] ?? { Icon: Receipt, tone: 'out' }
         const title = x.note || labels[x.kind]
-        const subtitle = `${labels[x.kind]} · ${names.get(x.account_id) ?? x.currency}${x.other_id ? ` → ${names.get(x.other_id) ?? x.other_currency}` : ''}`
+        const accountPart = `${names.get(x.account_id) ?? x.currency}${x.other_id ? ` → ${names.get(x.other_id) ?? x.other_currency}` : ''}`
+        const subtitle = x.note ? `${labels[x.kind]} · ${accountPart}` : accountPart
+        const rate = exchangeRate(x)
         return <button className="ac-operation" key={x.id} onClick={() => setSelected(x)}>
           <span className={`ac-op-icon ac-op-${tone}`}><Icon size={22} strokeWidth={1.5} /></span>
           <span className="ac-op-main"><strong>{title}</strong><small>{subtitle}</small></span>
           <span className="ac-op-amount"><strong>{['issue', 'refund'].includes(x.kind) ? '+' : '−'}{formatMoney(x.amount, x.currency)} {x.currency}</strong>
-            {x.other_currency && x.received !== null && <small>+{formatMoney(x.received, x.other_currency)} {x.other_currency}</small>}</span>
+            {x.other_currency && x.received !== null && <small>+{formatMoney(x.received, x.other_currency)} {x.other_currency}</small>}
+            {rate && <small className="ac-op-rate">{rate.short}</small>}</span>
         </button>
       })}
     </div>)}

@@ -11,16 +11,22 @@ export function dayLabel(date, today) {
   return d.getFullYear() === new Date(`${today}T12:00:00`).getFullYear() ? month : `${month} ${d.getFullYear()}`
 }
 
+const stamp = entry => {
+  const value = entry.created_at ? Date.parse(entry.created_at) : 0
+  return Number.isFinite(value) ? value : 0
+}
+
 export function groupByDay(entries, today = '') {
   const map = new Map()
   for (const entry of entries) {
     if (!map.has(entry.dated)) map.set(entry.dated, [])
     map.get(entry.dated).push(entry)
   }
-  return [...map].sort(([a], [b]) => b.localeCompare(a)).map(([date, rows]) => ({
+  const newest = rows => Math.max(...rows.map(stamp))
+  return [...map].sort(([a, ra], [b, rb]) => newest(rb) - newest(ra) || b.localeCompare(a) || a.localeCompare(b)).map(([date, rows]) => ({
     date,
     label: dayLabel(date, today),
     totals: summarize(rows, '').monthly,
-    rows: rows.slice().sort((a, b) => b.dated.localeCompare(a.dated) || b.id.localeCompare(a.id)),
+    rows: rows.slice().sort((x, y) => stamp(y) - stamp(x) || y.id.localeCompare(x.id)),
   }))
 }

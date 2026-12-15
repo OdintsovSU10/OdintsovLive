@@ -4,7 +4,7 @@ import Dialog from './Dialog'
 import Receipts from './Receipts'
 import { EntryForm } from './Forms'
 import { removeEntry, useAction } from './data'
-import { formatMoney } from './ledger.mjs'
+import { exchangeRate, formatMoney } from './ledger.mjs'
 import { accountName, labels, type Account, type Entry } from './types'
 
 export default function EntryDetail({ entry, accounts, report, owner, close, refresh }: {
@@ -12,6 +12,7 @@ export default function EntryDetail({ entry, accounts, report, owner, close, ref
 }) {
   const [mode, setMode] = useState<'view' | 'edit' | 'confirm'>('view'), action = useAction()
   const names = new Map(accounts.map(x => [x.id, accountName(x)]))
+  const rate = exchangeRate(entry)
   const title = mode === 'edit' ? `Исправить: ${labels[entry.kind]}` : mode === 'confirm' ? 'Удалить операцию?' : labels[entry.kind]
   const actionForEntry = entry.kind === 'issue' ? 'cash' : entry.kind === 'move' ? 'transfer' : entry.kind === 'refund' ? 'refund' : entry.kind === 'return' ? 'return' : 'expense'
   return <Dialog title={title} close={close}>
@@ -31,6 +32,7 @@ export default function EntryDetail({ entry, accounts, report, owner, close, ref
           <div><dt>Счёт</dt><dd>{names.get(entry.account_id) ?? entry.currency}</dd></div>
           {entry.other_id && <div><dt>Куда</dt><dd>{names.get(entry.other_id) ?? entry.other_currency}</dd></div>}
           <div><dt>Вид</dt><dd>{labels[entry.kind]}</dd></div>
+          {rate && <div><dt>Курс</dt><dd>{rate.long}</dd></div>}
           {entry.note && <div><dt>Примечание</dt><dd>{entry.note}</dd></div>}
         </dl>
         <Receipts prefix={`${owner}/${entry.id}`} />
