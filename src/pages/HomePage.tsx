@@ -1,5 +1,5 @@
 import Logo from '../components/Logo'
-import { Briefcase } from 'lucide-react'
+import { Briefcase, CreditCard } from 'lucide-react'
 import { HomeCard } from './home/HomeCard'
 import WeatherWidget from '../components/WeatherWidget'
 import { BitcoinTicker } from './home/BitcoinTicker'
@@ -35,6 +35,7 @@ export default function HomePage({ userId }: Props) {
         <div className="home-grid">
           <ExpensesCard userId={userId} />
           <HomeCard Icon={Briefcase} title="Подотчёт" to="/accountable">Выдачи, расходы и остатки по валютам</HomeCard>
+          <HomeCard Icon={CreditCard} title="Оплаты" to="/payments">Подписки, карты и комиссии</HomeCard>
           <WorkDaysCard summary={salary} />
           <SalaryCard summary={salary} />
           <LifeWeeksCard />

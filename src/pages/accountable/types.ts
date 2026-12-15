@@ -1,5 +1,5 @@
 export interface Report { id: string; title: string; purpose: string; starts: string; ends: string | null }
-export interface Account { id: string; title: string; currency: string; kind: 'cash'|'card'; country: string|null; last4: string|null }
+export interface Account { id: string; report_id: string; title: string; currency: string; kind: 'cash'|'card'; country: string|null; last4: string|null }
 export const labels = { issue: 'Получено', move: 'Обмен / перемещение', payment: 'Оплата', external: 'Перевод получателю', fee: 'Комиссия', refund: 'Возврат покупки', return: 'Возврат остатка' }
 export type Kind = keyof typeof labels
 export interface Entry { id: string; kind: Kind; dated: string; note: string; account_id: string; currency: string; amount: number; other_id: string|null; other_currency: string|null; received: number|null; created_at?: string }
