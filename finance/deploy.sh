@@ -1,7 +1,7 @@
 #!/bin/bash
 
-# Деплой SPA Kivaro (kivaro.ru) на Selectel (статика only).
-# Supabase проксируется nginx kivaro.ru на тот же бэкенд, что и Live — скрипт его не трогает.
+# Деплой SPA Kivaro (nv3.meridianai.ru) на Selectel (статика only).
+# Supabase проксируется nginx nv3.meridianai.ru на тот же бэкенд, что и Live — скрипт его не трогает.
 # Запускать из чистого checkout утверждённого SHA (DEPLOY.md §1.1). Использование: ./finance/deploy.sh
 # Ключ Supabase берётся из корневого .env (VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY) — в worktree нужен симлинк на него.
 
@@ -12,7 +12,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 SSH_TARGET="${SSH_TARGET:-selectel}"
 REMOTE_PATH="${REMOTE_PATH:-/opt/sites/kivaro}"
 DIST_DIR="${DIST_DIR:-dist}"
-SITE_URL="${SITE_URL:-https://kivaro.ru}"
+SITE_URL="${SITE_URL:-https://nv3.meridianai.ru}"
 ENV_FILE="${ENV_FILE:-../.env}"
 SKIP_BACKUP="${SKIP_BACKUP:-0}"
 SKIP_VERIFY="${SKIP_VERIFY:-0}"
@@ -22,7 +22,7 @@ GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 NC='\033[0m'
 
-echo -e "${YELLOW}=== Деплой kivaro.ru ===${NC}"
+echo -e "${YELLOW}=== Деплой nv3.meridianai.ru ===${NC}"
 echo ""
 
 if ! ssh -o ConnectTimeout=8 -o BatchMode=yes "$SSH_TARGET" "echo ok" >/dev/null 2>&1; then
@@ -61,7 +61,7 @@ fi
 # В проде Supabase живёт на собственном origin: адреса Live в бандле быть не должно (ни в assets, ни в sw.js)
 for forbidden in 'odintsovlive.fvds.ru' 'live.meridianai.ru'; do
   if grep -rqF -- "$forbidden" "$DIST_DIR"; then
-    echo -e "${RED}Ошибка: в сборке найден ${forbidden} — в проде должен использоваться origin kivaro.ru${NC}"
+    echo -e "${RED}Ошибка: в сборке найден ${forbidden} — в проде должен использоваться origin nv3.meridianai.ru${NC}"
     exit 1
   fi
 done

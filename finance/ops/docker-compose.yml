@@ -1,4 +1,4 @@
-# Kivaro (kivaro.ru): статика SPA + прокси в Supabase. На сервере: /opt/sites/kivaro-stack/
+# Kivaro (nv3.meridianai.ru): статика SPA + прокси в Supabase. На сервере: /opt/sites/kivaro-stack/
 name: kivaro
 services:
   kivaro-web:

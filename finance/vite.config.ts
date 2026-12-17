@@ -2,7 +2,7 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
-// Пути Supabase: в проде nginx kivaro.ru проксирует их на сервер, в dev — vite на live.meridianai.ru.
+// Пути Supabase: в проде nginx nv3.meridianai.ru проксирует их на сервер, в dev — vite на live.meridianai.ru.
 // Эти пути нельзя кэшировать: финансовые данные и токены.
 const SUPABASE_PATHS = ['/auth/v1', '/rest/v1', '/storage/v1']
 const DEV_SUPABASE_TARGET = 'https://live.meridianai.ru'

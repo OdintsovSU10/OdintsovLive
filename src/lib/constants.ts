@@ -1,5 +1,5 @@
 // Адрес приложения Kivaro (подотчёт и оплаты)
-export const FINANCE_URL = 'https://kivaro.ru'
+export const FINANCE_URL = 'https://nv3.meridianai.ru'
 
 export const MONTHS = [
   'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
