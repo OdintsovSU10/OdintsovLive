@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { supabase } from './lib/supabase'
 import { syncThemeColor } from './lib/themeColor'
+import { FINANCE_URL } from './lib/constants'
 import type { User } from '@supabase/supabase-js'
 import { Coffee } from 'lucide-react'
 import './App.css'
@@ -16,8 +17,6 @@ const SalaryMonthRedirect = lazy(() => import('./pages/salary/SalaryMonthRedirec
 const RentPage = lazy(() => import('./pages/RentPage'))
 const RentMonthPage = lazy(() => import('./pages/RentMonthPage'))
 const ExpensesPage = lazy(() => import('./pages/expenses'))
-const AccountablePage = lazy(() => import('./pages/accountable'))
-const PaymentsPage = lazy(() => import('./pages/payments'))
 const TodoPage = lazy(() => import('./pages/TodoPage'))
 const BodyPage = lazy(() => import('./pages/body/BodyPage'))
 const CarPage = lazy(() => import('./pages/car'))
@@ -26,6 +25,14 @@ const AdminPage = lazy(() => import('./pages/AdminPage'))
 const NewsPage = lazy(() => import('./pages/news'))
 const PricesPage = lazy(() => import('./pages/prices'))
 const CryptoPage = lazy(() => import('./pages/crypto'))
+
+// «Подотчёт» и «Оплаты» переехали в отдельное приложение Kivaro
+function FinanceRedirect() {
+  useEffect(() => {
+    window.location.replace(FINANCE_URL + window.location.pathname)
+  }, [])
+  return null
+}
 
 type Theme = 'light' | 'dark'
 
@@ -394,8 +401,8 @@ function App() {
               <Route path="/rent" element={<RentPage />} />
               <Route path="/rent/:year/:month" element={<RentMonthPage />} />
               <Route path="/expenses" element={<ExpensesPage />} />
-              <Route path="/accountable" element={<AccountablePage key={user.id} owner={user.id} />} />
-              <Route path="/payments" element={<PaymentsPage key={user.id} owner={user.id} />} />
+              <Route path="/accountable" element={<FinanceRedirect />} />
+              <Route path="/payments" element={<FinanceRedirect />} />
               <Route path="/crypto" element={<CryptoPage />} />
               <Route path="/bitcoin" element={<Navigate to="/crypto?coin=bitcoin" replace />} />
               <Route path="/todo" element={<TodoPage />} />
