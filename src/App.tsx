@@ -26,7 +26,7 @@ const NewsPage = lazy(() => import('./pages/news'))
 const PricesPage = lazy(() => import('./pages/prices'))
 const CryptoPage = lazy(() => import('./pages/crypto'))
 
-// «Подотчёт» и «Оплаты» переехали в отдельное приложение Kivaro
+// «Подотчёт» и «Оплаты» переехали в отдельное приложение Basalt
 function FinanceRedirect() {
   useEffect(() => {
     window.location.replace(FINANCE_URL + window.location.pathname)
